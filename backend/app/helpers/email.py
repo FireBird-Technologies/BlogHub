@@ -1,3 +1,4 @@
+import base64
 import html
 import logging
 import re
@@ -637,6 +638,258 @@ async def send_feature_expiring_notification(
             logger.warning("Resend feature-expiring email failed (%s): %s", resp.status_code, resp.text)
     except Exception as exc:  # noqa: BLE001
         logger.warning("Resend feature-expiring email error: %s", exc)
+
+
+ICON_SHARE_KEYS = {"x", "linkedin", "facebook", "instagram", "whatsapp", "threads", "bluesky", "reddit", "telegram", "mail"}
+
+
+def _unicode_bold(text: str) -> str:
+    """Email subjects are plain text, so "bold" means Unicode Mathematical Sans-Serif
+    Bold letters/digits (rendered bold by Gmail, Apple Mail, Outlook). Other characters
+    (spaces, punctuation, non-Latin) pass through unchanged."""
+    out = []
+    for ch in text:
+        if "A" <= ch <= "Z":
+            out.append(chr(0x1D5D4 + ord(ch) - ord("A")))
+        elif "a" <= ch <= "z":
+            out.append(chr(0x1D5EE + ord(ch) - ord("a")))
+        elif "0" <= ch <= "9":
+            out.append(chr(0x1D7EC + ord(ch) - ord("0")))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+async def send_badge_awarded_notification(
+    *,
+    to_email: str | None,
+    author_name: str | None,
+    publication,
+    badge,
+    badge_info,
+) -> bool:
+    """Tell the owner their publication earned a badge.
+
+    Short by design: one sentence, the badge, a one-line publication card, then three
+    compact rows — To download (badge / landscape / square), Share (network icons) and
+    Embed (iframe / HTML / Markdown). Email can't copy to the clipboard, so each embed
+    link opens a tiny copy-only page (`/api/badges/{id}/copy`) that copies the code. The badge
+    and icons are inline (CID) attachments. Returns True when Resend accepted it, so
+    failed sends are retried next tick.
+    """
+    if not settings.RESEND_API_KEY or not to_email:
+        return False
+
+    pub_title = publication.title or "your publication"
+    t = html.escape(pub_title)
+    greeting = f"Hi {html.escape(author_name)}," if author_name and author_name.strip() else "Hi,"
+    ps, pe = badge.period_start, badge.period_end
+
+    if badge.type == "day":
+        when = f"{ps.strftime('%b')} {ps.day}, {ps.year}"
+        subject = f"🏅 {pub_title} is BlogHub's “{_unicode_bold('Top Blog of the Day')}”"
+        lead = (
+            f"<strong>{t}</strong> has been awarded BlogHub&#39;s <strong>Top Blog of the Day</strong> "
+            f"badge ({html.escape(when)})."
+        )
+    elif badge.type == "month":
+        from app.helpers.badge_render import award_label
+
+        # Same wording as the badge itself: "Top in Tech for Sep 2026" (1st, 2nd and 3rd).
+        award = award_label(badge, badge.category or publication.category)
+        subject = f"🏅 {pub_title} is “{_unicode_bold(award)}” on BlogHub"
+        lead = (
+            f"<strong>{t}</strong> has been awarded BlogHub&#39;s <strong>{html.escape(award)}</strong> badge."
+        )
+    else:
+        run = f"{ps.strftime('%b')} {ps.day} – {pe.strftime('%b')} {pe.day}, {pe.year}"
+        subject = f"🏅 {pub_title} is now a “{_unicode_bold('Featured Publication')}” on BlogHub"
+        lead = (
+            f"<strong>{t}</strong> has been awarded BlogHub&#39;s <strong>Featured Publication</strong> "
+            f"badge ({html.escape(run)})."
+        )
+
+    page = badge_info.page_url
+    detail_link = html.escape(badge_info.link_url)
+    alt = html.escape(badge_info.alt)
+    w, h = badge_info.width, badge_info.height
+    # The badge travels inside the email as an inline (CID) attachment, so it shows even
+    # where the image URL isn't publicly reachable (local dev) or remote images are
+    # blocked. Falls back to the hosted PNG if rendering fails.
+    inline_badge = None
+    try:
+        from app.helpers.badge_render import render_badge_png
+
+        inline_badge = base64.b64encode(render_badge_png(badge, "light")).decode()
+        png = "cid:bloghub-badge"
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Badge email: inline render failed, using hosted image: %s", exc)
+        png = html.escape(badge_info.png_url)
+
+    thumb = (
+        f'<td width="56" style="padding:0 12px 0 0;vertical-align:middle;">'
+        f'<img src="{html.escape(publication.image_url)}" alt="" width="56" height="56" '
+        f'style="display:block;width:56px;height:56px;border-radius:10px;object-fit:cover;border:1px solid #f3f4f6;" /></td>'
+        if publication.image_url
+        else ""
+    )
+    meta = html.escape(
+        f"{publication.category} · {badge.upvote_count:,} upvote{'s' if badge.upvote_count != 1 else ''}"
+        f" · {badge.comment_count:,} comment{'s' if badge.comment_count != 1 else ''}"
+    )
+
+    from app.helpers.badges import badge_copy_url, badge_share_targets
+
+    icons_used: list[str] = []
+
+    def _icon(name: str, size: int, label: str = "") -> str:
+        if name not in icons_used:
+            icons_used.append(name)
+        return (
+            f'<img src="cid:icon-{name}" alt="{html.escape(label)}" width="{size}" height="{size}" '
+            f'style="display:inline-block;border:0;width:{size}px;height:{size}px;vertical-align:middle;" />'
+        )
+
+    def _label(text: str) -> str:
+        return (
+            f'<p style="margin:0 0 8px;color:#9ca3af;font-size:11px;font-weight:700;'
+            f'letter-spacing:0.08em;text-transform:uppercase;">{text}</p>'
+        )
+
+    def _chip(icon: str, text: str, href: str, trailing: str = "") -> str:
+        return (
+            f'<td style="padding:0 6px 6px 0;">'
+            f'<a href="{html.escape(href)}" style="display:inline-block;white-space:nowrap;border:1px solid #e5e7eb;'
+            f'border-radius:8px;padding:6px 10px;color:#374151;font-size:13px;font-weight:500;text-decoration:none;">'
+            f"{_icon(icon, 16, text)}&nbsp;&nbsp;{html.escape(text)}{trailing}</a></td>"
+        )
+
+    download_mark = f"&nbsp;&nbsp;{_icon('download', 14, 'download')}"
+    downloads = "".join(
+        [
+            _chip("image", "Badge", badge_info.download_url, download_mark),
+            _chip("landscape", "Landscape image", badge_info.social_download_url, download_mark),
+            _chip("square", "Square image", badge_info.social_square_download_url, download_mark),
+        ]
+    )
+    # X, LinkedIn, Facebook, Instagram, Threads. Instagram has no web share link, so its
+    # icon downloads the square image, ready to post.
+    composer = {key: (name, href) for key, name, href in badge_share_targets(badge, publication, badge_info.share_url)}
+    share_items = [
+        ("x", *composer["x"]),
+        ("linkedin", *composer["linkedin"]),
+        ("facebook", *composer["facebook"]),
+        ("instagram", "Instagram (downloads the square image to post)", badge_info.social_square_download_url),
+        ("threads", *composer["threads"]),
+    ]
+    shares = "".join(
+        f'<td style="padding:0 12px 6px 0;"><a href="{html.escape(href)}" title="{html.escape(name)}" '
+        f'style="text-decoration:none;">{_icon(key, 24, name.split(" (")[0])}</a></td>'
+        for key, name, href in share_items
+    )
+    embeds = "".join(
+        _chip("code", label, badge_copy_url(badge.id, key), f"&nbsp;&nbsp;{_icon('copy', 14, 'copy')}")
+        for key, label in (("iframe", "iframe"), ("html", "HTML"), ("markdown", "Markdown"))
+    )
+
+    def _section_row(cells: str) -> str:
+        return (
+            f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;">'
+            f"<tr>{cells}</tr></table>"
+        )
+
+    sections = (
+        _label("To download") + _section_row(downloads)
+        + _label("Share") + _section_row(shares)
+        + _label("Embed on your site") + _section_row(embeds)
+    )
+
+    # The badge's own medal (gold/silver/bronze/featured) instead of a generic emoji.
+    inline_medal = None
+    try:
+        from app.helpers.badge_render import medal_size, render_medal_png
+
+        inline_medal = base64.b64encode(render_medal_png(badge, 24)).decode()
+        mw, mh = medal_size(24)
+        medal_html = (
+            f'<img src="cid:bloghub-medal" alt="" width="{mw}" height="{mh}" '
+            f'style="display:inline-block;border:0;width:{mw}px;height:{mh}px;vertical-align:-6px;margin-right:6px;" />'
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Badge email: medal render failed: %s", exc)
+        medal_html = "🏅 "
+
+    body = f"""
+    <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:520px;margin:0 auto;color:#374151;">
+      <p style="font-size:14px;line-height:1.6;margin:0 0 6px;">{greeting}</p>
+      <p style="font-size:15px;line-height:1.6;margin:0 0 22px;">{medal_html}{lead}</p>
+
+      <div style="text-align:center;margin:0 0 22px;">
+        <a href="{html.escape(page)}"><img src="{png}" alt="{alt}" width="{w}" height="{h}"
+           style="display:inline-block;border:0;width:{w}px;height:{h}px;max-width:100%;" /></a>
+      </div>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+             style="border:1px solid #e5e7eb;border-radius:12px;margin:0 0 20px;">
+        <tr><td style="padding:12px 14px;">
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+            {thumb}
+            <td style="vertical-align:middle;">
+              <a href="{detail_link}" style="color:#111827;font-size:15px;font-weight:600;text-decoration:none;">{t}</a>
+              <div style="color:#6b7280;font-size:13px;margin-top:3px;">{meta}</div>
+            </td>
+          </tr></table>
+        </td></tr>
+      </table>
+
+      {sections}
+    </div>
+    """
+
+    payload = {
+        "from": settings.FEATURE_FROM_EMAIL,
+        "to": [to_email],
+        "reply_to": settings.UPDATE_EMAIL_REPLY_TO,
+        "subject": subject,
+        "html": body,
+    }
+    # Badge + icons travel inside the email as inline (CID) attachments, so they show
+    # even where our image URLs aren't publicly reachable or remote images are blocked.
+    from app.helpers.badge_render import render_icon_png
+
+    attachments = []
+    if inline_badge:
+        attachments.append(
+            {"filename": "bloghub-badge.png", "content": inline_badge, "content_id": "bloghub-badge"}
+        )
+    if inline_medal:
+        attachments.append(
+            {"filename": "bloghub-medal.png", "content": inline_medal, "content_id": "bloghub-medal"}
+        )
+    for name in icons_used:
+        try:
+            data = base64.b64encode(render_icon_png(name, 24 if name in ICON_SHARE_KEYS else 16)).decode()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Badge email: icon %s failed to render: %s", name, exc)
+            continue
+        attachments.append({"filename": f"{name}.png", "content": data, "content_id": f"icon-{name}"})
+    if attachments:
+        payload["attachments"] = attachments
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                RESEND_ENDPOINT,
+                headers={"Authorization": f"Bearer {settings.RESEND_API_KEY}"},
+                json=payload,
+            )
+        if resp.status_code >= 400:
+            logger.warning("Resend badge email failed (%s): %s", resp.status_code, resp.text)
+            return False
+        return True
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Resend badge email error: %s", exc)
+        return False
 
 
 async def send_publication_resubmit_reminder(

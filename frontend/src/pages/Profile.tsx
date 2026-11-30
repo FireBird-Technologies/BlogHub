@@ -24,6 +24,8 @@ import { useAuth } from "../context/AuthContext";
 import { useUserPublications } from "../hooks/useUserPublications";
 import api from "../lib/api";
 import type { Publication } from "../types/models";
+import { useMyBadges } from "../hooks/useBadges";
+import MyPrizesList from "../components/badges/MyPrizesList";
 
 export default function Profile() {
   const { user } = useAuth();
@@ -31,8 +33,13 @@ export default function Profile() {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [pubToEdit, setPubToEdit] = useState<Publication | null>(null);
   const [featuring, setFeaturing] = useState(false);
-  const [tab, setTab] = useState<"mine" | "featured">("mine");
   const [searchParams, setSearchParams] = useSearchParams();
+  // ?tab=prizes deep-links to the Prizes tab (linked from the badge page; the old
+  // ?tab=badges links keep working).
+  const [tab, setTab] = useState<"mine" | "featured" | "prizes">(() =>
+    ["prizes", "badges"].includes(searchParams.get("tab") ?? "") ? "prizes" : "mine",
+  );
+  const { data: myBadges, isLoading: badgesLoading } = useMyBadges();
 
   const queryKey = ["user-publications", user?.id] as const;
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useUserPublications(user?.id);
@@ -216,6 +223,15 @@ export default function Profile() {
               >
                 Featured listing
               </button>
+              <button
+                type="button"
+                onClick={() => setTab("prizes")}
+                className={`rounded-md px-2 py-1 sm:px-3 sm:py-1.5 transition-colors ${
+                  tab === "prizes" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                }`}
+              >
+                Prizes
+              </button>
             </div>
             <Button
               variant="primary"
@@ -227,6 +243,9 @@ export default function Profile() {
               <span>Feature your publication</span>
             </Button>
           </div>
+          {tab === "prizes" ? (
+            <MyPrizesList badges={myBadges} isLoading={badgesLoading} />
+          ) : (
           <PublicationGrid
             pages={tab === "mine" ? minePages : featuredPages}
             isFetchingNextPage={isFetchingNextPage}
@@ -244,6 +263,7 @@ export default function Profile() {
                 : { title: "No featured listing created yet", description: "" }
             }
           />
+          )}
         </div>
       </main>
 

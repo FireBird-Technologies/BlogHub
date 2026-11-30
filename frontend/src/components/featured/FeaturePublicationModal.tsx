@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, ArrowLeft, Check, Link2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, ChevronRight, Link2 } from "lucide-react";
+import PastFeaturedCompactList from "./PastFeaturedCompactList";
 import { isAxiosError } from "axios";
 import Modal from "../ui/Modal";
 import Button from "../ui/Button";
@@ -99,6 +100,8 @@ export default function FeaturePublicationModal({
   const [draft, setDraft] = useState<AnnouncementDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [termsChecked, setTermsChecked] = useState(true);
+  // Dates step only: swap the calendar for the list of previously featured publications.
+  const [showingPast, setShowingPast] = useState(false);
 
   // Step 2 has two ways to pick what's being featured: one of the buyer's own
   // publications, or an arbitrary link that isn't (yet) a publication at all — typed
@@ -126,6 +129,7 @@ export default function FeaturePublicationModal({
   useEffect(() => {
     if (isOpen) {
       setStep("dates");
+      setShowingPast(false);
       setSelectedStart(null);
       setDuration(
         initialDurationDays === 7 || initialDurationDays === 14 || initialDurationDays === 30
@@ -336,9 +340,22 @@ export default function FeaturePublicationModal({
           </p>
         )}
 
-        {availability.data && step === "dates" && (
+        {availability.data && step === "dates" && showingPast && (
+          <PastFeaturedCompactList onBack={() => setShowingPast(false)} />
+        )}
+
+        {availability.data && step === "dates" && !showingPast && (
           <>
             <FeaturedReach variant="compact" durationDays={duration} />
+
+            <button
+              type="button"
+              onClick={() => setShowingPast(true)}
+              className="self-start inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700"
+            >
+              View previous featured publications
+              <ChevronRight size={13} />
+            </button>
 
             <p className="text-sm text-gray-500">
               Pick a duration and start date. Your publication will be the only featured post on

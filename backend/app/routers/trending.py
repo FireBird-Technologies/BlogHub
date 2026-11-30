@@ -139,43 +139,6 @@ async def underrated_weekly_publications(
     return await _get_underrated_weekly(db, user_id, exclude_ids={p.id for p in top})
 
 
-@router.post("/publications/underrated-weekly/send-digest")
-async def send_underrated_digest_endpoint(
-    x_cron_secret: str | None = Header(default=None, alias="X-Cron-Secret"),
-    db: AsyncSession = Depends(get_db),
-):
-    """Email the 5 lowest-upvoted weekly publications to all users. Triggered by an external cron job.
-
-    Excludes that week's top-5 so a post never appears in both digests.
-    """
-    if not settings.CRON_SECRET or x_cron_secret != settings.CRON_SECRET:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing cron secret")
-
-    top = await _get_top_weekly(db)
-    pubs = await _get_underrated_weekly(db, exclude_ids={p.id for p in top})
-    if not pubs:
-        return {"sent": 0, "posts": 0}
-
-    result = await db.execute(
-        select(User.id, User.email, User.name).where(*mailable_user_conditions())
-    )
-    subscribers = result.all()
-
-    for user_id, email, name in subscribers:
-        token = create_unsubscribe_token(user_id)
-        await send_weekly_digest(
-            email,
-            pubs,
-            token,
-            name,
-            subject="5 hidden gems this week",
-            intro="Here are some great posts that deserve more readers:",
-            utm_content="underrated_weekly",
-        )
-
-    return {"sent": len(subscribers), "posts": len(pubs)}
-
-
 @router.post("/publications/blog2video-promo/send-digest")
 async def send_blog2video_promo_endpoint(
     x_cron_secret: str | None = Header(default=None, alias="X-Cron-Secret"),

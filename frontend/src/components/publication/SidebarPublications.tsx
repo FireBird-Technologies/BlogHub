@@ -9,6 +9,8 @@ import api from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import { publicationPath } from "../../lib/publicationUrl";
 import type { PaginatedPublications, PublicationId } from "../../types/models";
+import BadgeEmblem from "../badges/BadgeEmblem";
+import { badgeDescription, badgeHasDateInText, badgeShortDate } from "../../lib/badges";
 
 const PAGE_SIZE = 10;
 
@@ -82,6 +84,19 @@ export default function SidebarPublications({ currentId }: SidebarPublicationsPr
                   }`}
               >
                 <div className="min-w-0 flex flex-col gap-1.5">
+                  {pub.badge && (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
+                      <BadgeEmblem type={pub.badge.type} rank={pub.badge.rank} size={22} />
+                      <span className="text-gray-300" aria-hidden>|</span>
+                      {badgeDescription(pub.badge)}
+                      {!badgeHasDateInText(pub.badge) && (
+                        <>
+                          <span className="text-gray-300" aria-hidden>|</span>
+                          {badgeShortDate(pub.badge)}
+                        </>
+                      )}
+                    </span>
+                  )}
                   <p className={`text-sm font-semibold leading-snug line-clamp-2 ${active ? "text-red-700" : "text-gray-900"}`}>
                     {pub.title}
                   </p>
