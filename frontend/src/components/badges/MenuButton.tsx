@@ -148,7 +148,7 @@ export default function MenuButton({
 }
 
 const itemCls =
-  "group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] font-medium text-gray-700 " +
+  "group flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-[13px] font-medium text-gray-700 " +
   "transition-colors hover:bg-gray-50 hover:text-gray-900 focus-visible:bg-gray-50 focus-visible:outline-none";
 
 /** A menu row: a link (href) or a button (onClick). */
@@ -175,10 +175,10 @@ export function MenuItem({
     <>
       {Icon && (
         <span
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gray-50 text-gray-500
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-50 text-gray-500
                      ring-1 ring-gray-900/5 transition-colors group-hover:bg-white group-hover:text-gray-700"
         >
-          <Icon size={14} />
+          <Icon size={13} />
         </span>
       )}
       <span className="min-w-0 flex-1 truncate">{children}</span>
@@ -209,12 +209,12 @@ export function MenuItem({
 }
 
 export function MenuDivider() {
-  return <div className="mx-1 my-1.5 h-px bg-gray-100" />;
+  return <div className="mx-1 my-1 h-px bg-gray-100" />;
 }
 
 /** Small section heading inside a menu. */
 export function MenuLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="px-2 pt-1 pb-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-gray-400">{children}</p>
+    <p className="px-1.5 pt-0.5 pb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-gray-400">{children}</p>
   );
 }

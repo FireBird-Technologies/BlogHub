@@ -640,7 +640,7 @@ async def send_feature_expiring_notification(
         logger.warning("Resend feature-expiring email error: %s", exc)
 
 
-ICON_SHARE_KEYS = {"x", "linkedin", "facebook", "instagram", "whatsapp", "threads", "bluesky", "reddit", "telegram", "mail"}
+ICON_SHARE_KEYS = {"x", "linkedin"}
 
 
 def _unicode_bold(text: str) -> str:
@@ -772,16 +772,8 @@ async def send_badge_awarded_notification(
             _chip("square", "Square image", badge_info.social_square_download_url, download_mark),
         ]
     )
-    # X, LinkedIn, Facebook, Instagram, Threads. Instagram has no web share link, so its
-    # icon downloads the square image, ready to post.
-    composer = {key: (name, href) for key, name, href in badge_share_targets(badge, publication, badge_info.share_url)}
-    share_items = [
-        ("x", *composer["x"]),
-        ("linkedin", *composer["linkedin"]),
-        ("facebook", *composer["facebook"]),
-        ("instagram", "Instagram (downloads the square image to post)", badge_info.social_square_download_url),
-        ("threads", *composer["threads"]),
-    ]
+    # Share on X and LinkedIn only.
+    share_items = badge_share_targets(badge, publication, badge_info.share_url)
     shares = "".join(
         f'<td style="padding:0 12px 6px 0;"><a href="{html.escape(href)}" title="{html.escape(name)}" '
         f'style="text-decoration:none;">{_icon(key, 24, name.split(" (")[0])}</a></td>'

@@ -403,8 +403,9 @@ def badge_hashtags(badge, pub) -> list[str]:
 
 
 def badge_share_targets(badge, pub, share_url: str) -> list[tuple[str, str, str]]:
-    """(icon key, label, composer URL) for every network — mirrors the frontend's
-    `badgeShareTargets` so email links and the badge page post the same thing."""
+    """(icon key, label, composer URL) for the share networks — X and LinkedIn only.
+    Mirrors the frontend's `badgeShareTargets` so email links and the site post the
+    same thing."""
     from urllib.parse import quote as q
 
     text = f"{badge_caption(badge, pub)} " + " ".join(f"#{t}" for t in badge_hashtags(badge, pub))
@@ -412,13 +413,6 @@ def badge_share_targets(badge, pub, share_url: str) -> list[tuple[str, str, str]
     return [
         ("x", "X", f"https://twitter.com/intent/tweet?text={t}&url={u}"),
         ("linkedin", "LinkedIn", f"https://www.linkedin.com/feed/?shareActive=true&text={tu}"),
-        ("facebook", "Facebook", f"https://www.facebook.com/sharer/sharer.php?u={u}"),
-        ("whatsapp", "WhatsApp", f"https://wa.me/?text={tu}"),
-        ("threads", "Threads", f"https://www.threads.net/intent/post?text={tu}"),
-        ("bluesky", "Bluesky", f"https://bsky.app/intent/compose?text={tu}"),
-        ("reddit", "Reddit", f"https://www.reddit.com/submit?url={u}&title={q(badge_caption(badge, pub), safe='')}"),
-        ("telegram", "Telegram", f"https://t.me/share/url?url={u}&text={t}"),
-        ("mail", "Email", f"mailto:?subject={q(badge_caption(badge, pub), safe='')}&body={tu}"),
     ]
 
 
