@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import init_db
 from app.routers.auth import router as auth_router
+from app.routers.badges import router as badges_router
 from app.routers.comments import router as comments_router
 from app.routers.featured import router as featured_router
 from app.routers.publications import router as publications_router
@@ -51,6 +52,7 @@ app.include_router(comments_router, prefix="/api")
 app.include_router(users_router, prefix="/api")
 app.include_router(scraper_router, prefix="/api")
 app.include_router(featured_router, prefix="/api")
+app.include_router(badges_router, prefix="/api")
 
 
 @app.get("/health")

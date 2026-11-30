@@ -27,6 +27,8 @@ import { blog2videoUrl, notestackUrl } from "../lib/blog2video";
 import ExploreButton from "../components/ui/ExploreButton";
 import { outboundUrl, trackFeaturedClick } from "../lib/featuredUtm";
 import { useActiveFeature } from "../hooks/useFeatured";
+import { usePublicationBadges } from "../hooks/useBadges";
+import PublicationBadges from "../components/badges/PublicationBadges";
 import type { PublicationId } from "../types/models";
 import { removePublicationFromCache } from "../lib/publicationCache";
 
@@ -302,6 +304,7 @@ export default function PublicationDetail() {
   const location = useLocation();
   const { data: pub, isLoading, isError, queryKey, tz } = usePublication(shortId);
   const { data: activeFeature } = useActiveFeature();
+  const { data: badges } = usePublicationBadges(pub?.id);
   const { user } = useAuth();
   const tzShort = tz || getClientTimezone();
   const [thumbError, setThumbError] = useState(false);
@@ -613,6 +616,8 @@ export default function PublicationDetail() {
             </a>
             {isOwner && <EditButton onClick={() => openEdit("url")} label="Edit article URL" />}
           </div>
+
+          <PublicationBadges badges={badges ?? []} isOwner={isOwner} />
 
           <div className="flex gap-3 items-stretch [&>*]:flex-1 [&>*]:min-w-0">
             <RankStat rank={pub.rank ?? null} timezoneLabel={tzShort} />

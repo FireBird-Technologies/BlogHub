@@ -18,7 +18,8 @@ import {
   todayKey,
   yesterdayKey,
 } from "../../lib/publicationGrouping";
-import type { Publication } from "../../types/models";
+import type { Badge, Publication } from "../../types/models";
+import RowBadgeInline from "../badges/RowBadgeInline";
 import CropImage from "../ui/CropImage";
 
 
@@ -26,9 +27,13 @@ import CropImage from "../ui/CropImage";
 function LandingPreviewRow({
   publication,
   onActivate,
+  badge,
+  isOwner,
 }: {
   publication: Publication;
   onActivate: () => void;
+  badge?: Badge;
+  isOwner: boolean;
 }) {
   const {
     title,
@@ -54,56 +59,67 @@ function LandingPreviewRow({
           onActivate();
         }
       }}
-      className="group relative flex gap-3 w-full text-left gloss border border-transparent rounded-xl p-3 sm:p-4
+      className="group relative flex flex-wrap gap-x-3 gap-y-2 w-full text-left gloss border border-transparent rounded-xl p-3 sm:p-4
                  cursor-pointer gloss-hover"
     >
-      <div className="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-gray-100 overflow-hidden border border-gray-100">
-        {image_url ? (
-          <CropImage
-            src={image_url}
-            position={image_position}
-            scale={image_scale}
-            className="w-full h-full transition-transform duration-200 group-hover:scale-105"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-red-50">
-            <svg className="w-8 h-8 text-red-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+
+      <div className="flex-1 min-w-0 flex flex-col gap-2">
+        <div className="flex gap-3 min-w-0">
+          <div className="relative flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-gray-100 overflow-hidden border border-gray-100">
+            {image_url ? (
+              <CropImage
+                src={image_url}
+                position={image_position}
+                scale={image_scale}
+                className="w-full h-full transition-transform duration-200 group-hover:scale-105"
               />
-            </svg>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-red-50">
+                <svg className="w-8 h-8 text-red-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
+              </div>
+            )}
           </div>
-        )}
+
+          <div className="flex-1 min-w-0 flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
+              <span className="text-xs font-medium text-gray-400 whitespace-nowrap">{categoryLabel}</span>
+              <span className="text-gray-300 text-xs" aria-hidden>|</span>
+              {publication.is_verified ? (
+                <VerifiedTick verifiedAt={publication.verified_at} size={14} className="flex-shrink-0" />
+              ) : (
+                <VerificationBadge isVerified={false} verifiedAt={publication.verified_at} plain />
+              )}
+              {badge && (
+                <>
+                  <span className="text-gray-300 text-xs" aria-hidden>|</span>
+                  <RowBadgeInline badge={badge} isOwner={isOwner} />
+                </>
+              )}
+            </div>
+            <h3 className="text-sm font-semibold text-gray-900 leading-snug truncate min-w-0">
+              {title}
+            </h3>
+            {description && (
+              <p className="text-xs text-gray-500 leading-relaxed line-clamp-1">{firstSentence(description)}</p>
+            )}
+            <div className="flex flex-wrap items-center gap-2 mt-auto">
+              <Avatar src={author?.avatar_url} name={author?.name} position={author?.avatar_position} scale={author?.avatar_scale} size={18} />
+              <span className="text-xs text-gray-500 truncate">
+                {author?.tag ? `@${author.tag}` : author?.name}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div className="flex-1 min-w-0 flex flex-col gap-1">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-xs font-medium text-gray-400 whitespace-nowrap">{categoryLabel}</span>
-          <span className="text-gray-300 text-xs" aria-hidden>|</span>
-          {publication.is_verified ? (
-            <VerifiedTick verifiedAt={publication.verified_at} size={14} className="flex-shrink-0" />
-          ) : (
-            <VerificationBadge isVerified={false} verifiedAt={publication.verified_at} />
-          )}
-        </div>
-        <h3 className="text-sm font-semibold text-gray-900 leading-snug truncate min-w-0">
-          {title}
-        </h3>
-        {description && (
-          <p className="text-xs text-gray-500 leading-relaxed line-clamp-1">{firstSentence(description)}</p>
-        )}
-        <div className="flex flex-wrap items-center gap-2 mt-auto">
-          <Avatar src={author?.avatar_url} name={author?.name} position={author?.avatar_position} scale={author?.avatar_scale} size={18} />
-          <span className="text-xs text-gray-500 truncate">
-            {author?.tag ? `@${author.tag}` : author?.name}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-col items-stretch justify-center gap-2 flex-shrink-0 pointer-events-none">
+      <div className="flex flex-col items-stretch justify-end sm:justify-center gap-2 flex-shrink-0 pointer-events-none">
         <div
           className="flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-gray-500
                      bg-gray-50 border border-gray-200"
@@ -211,7 +227,12 @@ export default function LandingLatestPublications() {
                 <ul className="flex flex-col gap-3 list-none p-0 m-0">
                   {dayItems.map((pub) => (
                     <li key={pub.id}>
-                      <LandingPreviewRow publication={pub} onActivate={() => handleActivate(pub)} />
+                      <LandingPreviewRow
+                        publication={pub}
+                        onActivate={() => handleActivate(pub)}
+                        badge={pub.badge ?? undefined}
+                        isOwner={!!user && pub.author?.id === user.id}
+                      />
                     </li>
                   ))}
                 </ul>

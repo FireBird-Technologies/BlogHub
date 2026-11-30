@@ -3159,16 +3159,16 @@ export const blogPosts: BlogPost[] = [
         ctaLabel: "List your publication free",
       },
       {
-        heading: "Your listing goes out by email — even if it is not popular",
+        heading: "A path to readers even if you are not top-ranked",
         paragraphs: [
-          "This is the part that has no equivalent on other directories. BlogHub sends its subscribers a weekly digest of the five highest-voted publications of the week. That is standard enough. What is not standard is the second email: a weekly hidden-gems digest of five publications from that week with the fewest votes, which explicitly excludes anything that appeared in the top five.",
-          "Read that again, because it inverts how every ranked platform works. On Product Hunt, Hacker News, or any upvote-driven site, being unpopular means being invisible — the ranking is the distribution, so a slow start is a dead start. On BlogHub, a listing that has not caught on gets emailed to the entire subscriber list precisely because it has not caught on.",
-          "The practical effect for a new publication is that submitting is not a lottery. You are not hoping to crack a top five against writers with existing audiences. There is a path to the inbox that runs through the bottom of the ranking as well as the top, and both of them are free.",
+          "Every week BlogHub emails its subscribers a digest of the five highest-voted publications of the week. That is the obvious route to an inbox, and it rewards listings that catch on quickly.",
+          "The less obvious route runs through the bottom of the ranking. On the first of every month, each category gets an Underrated roundup page that spotlights the lowest-ranked new publications from that month, the ones that have not found their readers yet. On Product Hunt, Hacker News, or any upvote-driven site, a slow start usually means being invisible; here it can still earn a spotlight.",
+          "The practical effect for a new publication is that submitting is not a lottery. You are not only hoping to crack a top five against writers with existing audiences. There is a path to readers through the top of the ranking and through the bottom of it, and both of them are free.",
         ],
         bullets: [
           "Top 5 this week — the highest-voted publications, emailed to every subscriber.",
-          "5 hidden gems this week — the lowest-voted ones, emailed to the same list.",
-          "The two never overlap, so no publication takes both slots from someone else.",
+          "Underrated roundups — a monthly page per category for the lowest-ranked new publications.",
+          "Both are free: no paid placement is needed to be seen.",
         ],
       },
       {

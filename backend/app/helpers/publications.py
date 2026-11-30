@@ -81,6 +81,17 @@ def decode_global_rank_cursor(cursor: str) -> tuple[int, datetime | None, uuid.U
 
 # ── shared helpers ────────────────────────────────────────────────────────────
 
+async def _attach_badges(db: AsyncSession, items: list[PublicationOut]) -> None:
+    """Set each item's headline badge in one query, so list rows arrive with it."""
+    if not items:
+        return
+    from app.helpers.badges import best_badges_for  # local: badges imports this module's deps
+
+    best = await best_badges_for(db, [item.id for item in items])
+    for item in items:
+        item.badge = best.get(str(item.id))
+
+
 def _pub_to_out(
     pub,
     upvoted_ids: set[uuid.UUID],
@@ -405,6 +416,7 @@ async def build_publications_query(
     upvoted_ids, comment_counts = await _batch_meta(db, pubs, user_id)
     verified_map, my_status_map = await _batch_claims(db, pubs, user_id)
     items = [_pub_to_out(p, upvoted_ids, comment_counts, verified_map=verified_map, my_status_map=my_status_map) for p in pubs]
+    await _attach_badges(db, items)
     return PaginatedPublications(items=items, next_cursor=next_cursor, total=total)
 
 
@@ -514,6 +526,7 @@ async def _ranked_query(
     upvoted_ids, comment_counts = await _batch_meta(db, pubs, user_id)
     verified_map, my_status_map = await _batch_claims(db, pubs, user_id)
     items = [_pub_to_out(p, upvoted_ids, comment_counts, verified_map=verified_map, my_status_map=my_status_map) for p in pubs]
+    await _attach_badges(db, items)
     return PaginatedPublications(items=items, next_cursor=next_cursor, total=total)
 
 
@@ -623,6 +636,7 @@ async def _ranked_global_query(
     upvoted_ids, comment_counts = await _batch_meta(db, pubs, user_id)
     verified_map, my_status_map = await _batch_claims(db, pubs, user_id)
     items = [_pub_to_out(p, upvoted_ids, comment_counts, verified_map=verified_map, my_status_map=my_status_map) for p in pubs]
+    await _attach_badges(db, items)
     return PaginatedPublications(items=items, next_cursor=next_cursor, total=total)
 
 

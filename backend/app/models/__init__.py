@@ -10,6 +10,7 @@ from app.models.featured_email_recipient import FeaturedEmailRecipient
 from app.models.publication_invite import PublicationInvite
 from app.models.update_email import UpdateEmail
 from app.models.update_email_send import UpdateEmailSend
+from app.models.badge import Badge
 
 __all__ = [
     "User",
@@ -25,4 +26,5 @@ __all__ = [
     "PublicationInvite",
     "UpdateEmail",
     "UpdateEmailSend",
+    "Badge",
 ]

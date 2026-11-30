@@ -7,6 +7,7 @@ from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator
 from app.helpers.url_normalize import normalize_link_url, normalize_publication_url
 from app.schemas.user import UserOut
 from app.models.publication import normalize_category
+from app.schemas.badge import BadgeOut
 
 _INVITE_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -220,6 +221,9 @@ class PublicationOut(BaseModel):
     my_claim_status: str = "none"  # none | pending | rejected
     created_at: datetime
     author: UserOut
+    #: The publication's headline award (Featured > Month > Day), sent with list
+    #: responses so rows render with their badge in one request.
+    badge: BadgeOut | None = None
 
 
 class PaginatedPublications(BaseModel):

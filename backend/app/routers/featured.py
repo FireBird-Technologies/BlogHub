@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -15,6 +15,7 @@ from app.helpers.featured import (
     get_active_feature,
     get_availability,
     get_my_bookings,
+    get_past_features,
     get_slot_for_review,
     next_available_start,
     record_click,
@@ -48,6 +49,7 @@ from app.schemas.featured import (
     FeaturedEmailUpdateIn,
     FeaturedImpressionIn,
     MyBookingOut,
+    PastFeaturesOut,
     ReconcileOut,
     RenewalContextOut,
     SupportRequestIn,
@@ -64,6 +66,19 @@ async def active_feature(
 ):
     """The publication currently featured, or `null` when nothing is booked for today."""
     return await get_active_feature(db, current_user.id if current_user else None)
+
+
+@router.get("/featured/past", response_model=PastFeaturesOut)
+async def past_features(
+    response: Response,
+    limit: int = Query(default=10, ge=1, le=50),
+    offset: int = Query(default=0, ge=0),
+    db: AsyncSession = Depends(get_db),
+):
+    """Publications that have been featured on BlogHub, newest run first. The same for
+    every visitor, so browsers may reuse it for a few minutes."""
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return await get_past_features(db, limit=limit, offset=offset)
 
 
 @router.get("/featured/availability", response_model=FeaturedAvailabilityOut)

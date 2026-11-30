@@ -28,6 +28,8 @@ from app.helpers.users import is_mailable
 from app.models.featured_slot import FeaturedSlot, FeaturedSlotImpression
 from app.models.publication import Publication
 from app.schemas.featured import (
+    PastFeatureOut,
+    PastFeaturesOut,
     ActiveFeatureOut,
     FeatureCheckoutOut,
     FeaturedAvailabilityOut,
@@ -1058,3 +1060,75 @@ async def record_impression(
     await db.commit()
     await db.refresh(slot)
     return slot.impression_count
+
+
+# (today, limit, offset) -> (cached_at, response). The list is the same for every
+# visitor, changes at most when a run starts, and is read far more than it changes.
+_PAST_CACHE: dict[tuple[date, int, int], tuple[float, PastFeaturesOut]] = {}
+_PAST_TTL = 300  # seconds
+_PAST_CACHE_MAX = 64
+
+
+async def get_past_features(db: AsyncSession, *, limit: int, offset: int) -> PastFeaturesOut:
+    """Every featured run that has gone live (current one included), newest first.
+
+    Link-only (unlisted) publications are included — they really were featured.
+    One query (slots + publication + author joined, the total via a window count, the
+    badge via a subquery), cached briefly in-process. Per-viewer fields (upvoted, claim
+    status) are left at their defaults: the lists that use this don't show them.
+    """
+    import time as _time
+
+    from sqlalchemy import func
+    from sqlalchemy.orm import joinedload
+
+    from app.models.badge import Badge
+
+    today = datetime.now(timezone.utc).date()
+    key = (today, limit, offset)
+    hit = _PAST_CACHE.get(key)
+    if hit and _time.monotonic() - hit[0] < _PAST_TTL:
+        return hit[1]
+
+    conditions = and_(
+        FeaturedSlot.status.in_(("paid", "expired")),
+        FeaturedSlot.approval_status == "approved",
+        FeaturedSlot.paid_at.is_not(None),
+        FeaturedSlot.start_date <= today,
+    )
+    badge_id = (
+        select(Badge.id).where(Badge.featured_slot_id == FeaturedSlot.id).limit(1).scalar_subquery()
+    )
+    result = await db.execute(
+        select(FeaturedSlot, badge_id.label("badge_id"), func.count().over().label("total"))
+        .options(joinedload(FeaturedSlot.publication).joinedload(Publication.author))
+        .where(conditions)
+        .order_by(FeaturedSlot.start_date.desc(), FeaturedSlot.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    rows = result.unique().all()
+    if rows:
+        total = rows[0].total
+    else:  # past the last page — the window count has no row to ride on
+        total = (await db.execute(select(func.count(FeaturedSlot.id)).where(conditions))).scalar_one()
+
+    items = [
+        PastFeatureOut(
+            slot_id=slot.id,
+            publication=_pub_to_out(slot.publication, set(), {}),
+            start_date=slot.start_date,
+            end_date=slot.end_date,
+            duration_days=slot.duration_days,
+            click_count=slot.click_count,
+            is_live=slot.start_date <= today <= slot.end_date,
+            badge_id=bid,
+        )
+        for slot, bid, _total in rows
+        if slot.publication is not None
+    ]
+    out = PastFeaturesOut(items=items, total=total)
+    if len(_PAST_CACHE) >= _PAST_CACHE_MAX:
+        _PAST_CACHE.clear()
+    _PAST_CACHE[key] = (_time.monotonic(), out)
+    return out

@@ -5,6 +5,8 @@ interface VerificationBadgeProps {
   verifiedAt?: string | null;
   className?: string;
   showDate?: boolean;
+  /** Unverified only: icon + text without the pill (used in list rows). */
+  plain?: boolean;
 }
 
 function formatShortDate(iso: string) {
@@ -21,6 +23,7 @@ export default function VerificationBadge({
   verifiedAt,
   className = "",
   showDate = true,
+  plain = false,
 }: VerificationBadgeProps) {
   if (isVerified) {
     return (
@@ -41,8 +44,12 @@ export default function VerificationBadge({
   return (
     <span
       title="This publication has not been claimed by its author yet"
-      className={`inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full text-xs font-medium
-                  border bg-gray-100 text-gray-500 border-gray-200 ${className}`}
+      className={
+        plain
+          ? `inline-flex items-center gap-1 w-fit text-xs font-medium text-gray-500 whitespace-nowrap ${className}`
+          : `inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full text-xs font-medium
+                  border bg-gray-100 text-gray-500 border-gray-200 ${className}`
+      }
     >
       <ShieldAlert size={12} className="text-gray-400" />
       Unverified
