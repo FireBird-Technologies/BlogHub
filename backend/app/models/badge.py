@@ -20,6 +20,11 @@ class Badge(Base):
 
     Badges are immutable once awarded, which is what lets the rendered images be cached
     forever. The unique constraints make every award job idempotent.
+
+    The one exception is revocation: resubmitting a publication (anything that resets
+    its ``created_at``) sets ``revoked_at`` on its day/month badges. A revoked badge is
+    hidden everywhere, but its row stays so the slot counts as awarded and is never
+    handed to the runner-up.
     """
 
     __tablename__ = "badges"
@@ -54,6 +59,8 @@ class Badge(Base):
     )
     # NULL = the award email is still owed; the hourly tick retries until it's sent.
     email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Set when the publication was resubmitted after winning (day/month only).
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     publication = relationship("Publication", lazy="raise")
     user = relationship("User", lazy="raise")

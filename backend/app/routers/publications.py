@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.deps import get_current_user, get_optional_user
+from app.helpers.badges import revoke_rank_badges
 from app.helpers.publications import (
     add_self_upvote,
     build_publications_query,
@@ -229,6 +230,8 @@ async def create_publication(
             existing.additional_links = [str(u) for u in data.additional_links]
             existing.social_links = [sl.model_dump(mode="json") for sl in data.social_links]
             existing.created_at = datetime.now(timezone.utc)
+            # Back in today's ranking, so its old day/month awards go (featured stays).
+            await revoke_rank_badges(db, existing.id)
             # resubmit_reminder_sent_at is deliberately left alone: the nudge is a
             # one-time prompt per publication, so resubmitting must not re-arm it.
             await add_self_upvote(db, user_id=current_user.id, publication_id=existing.id)
@@ -384,8 +387,10 @@ async def update_publication(
     pub.tags = [t.strip().lower() for t in data.tags if t.strip()]
     pub.additional_links = [str(u) for u in data.additional_links]
     pub.social_links = [sl.model_dump(mode="json") for sl in data.social_links]
-    # An owner edit resurfaces the publication to today's ranking.
+    # An owner edit resurfaces the publication to today's ranking, so its old
+    # day/month awards go (featured stays).
     pub.created_at = datetime.now(timezone.utc)
+    await revoke_rank_badges(db, pub.id)
     # resubmit_reminder_sent_at is deliberately left alone: the nudge is a one-time
     # prompt per publication, so an edit must not re-arm it.
 
@@ -611,8 +616,9 @@ async def resubmit_and_claim(
     pub.additional_links = [str(u) for u in data.additional_links]
     pub.social_links = [sl.model_dump(mode="json") for sl in data.social_links]
     # Resubmitting refreshes the publish date so the post resurfaces in rankings,
-    # mirroring what claim verification does.
+    # mirroring what claim verification does. Its old day/month awards go.
     pub.created_at = datetime.now(timezone.utc)
+    await revoke_rank_badges(db, pub.id)
     # resubmit_reminder_sent_at is deliberately left alone: the nudge is a one-time
     # prompt per publication, so resubmitting must not re-arm it.
 
@@ -724,6 +730,8 @@ async def approve_claim(
     claim.verified_at = now
     pub.user_id = claim.user_id
     pub.created_at = now
+    # Resurfaced to today, so its old day/month awards go (featured stays).
+    await revoke_rank_badges(db, pub.id)
 
     await db.commit()
 
