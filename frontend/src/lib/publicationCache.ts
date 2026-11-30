@@ -16,8 +16,10 @@ const PUBLICATION_LIST_KEYS = [
   "user-publications",
 ] as const;
 
-/** Data derived from the set of publications (changes when one is added/removed). */
-const PUBLICATION_DERIVED_KEYS = ["categories", "publication-tags"] as const;
+/** Data derived from the set of publications (changes when one is added/removed).
+ *  Badges are here because resubmitting/editing a publication revokes its day/month
+ *  badges on the server. */
+const PUBLICATION_DERIVED_KEYS = ["categories", "publication-tags", "badges", "badge"] as const;
 
 type ListPage = { items: Publication[]; total?: number };
 

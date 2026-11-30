@@ -12,6 +12,13 @@ Three award jobs, all idempotent and run by the hourly scheduler tick:
 
 Every new badge is emailed to the owner (`send_due_badge_emails`). A failed send
 leaves ``email_sent_at`` NULL, so the next tick retries it.
+
+Revocation: resubmitting a publication (any action that resets its ``created_at``)
+calls `revoke_rank_badges`, which sets ``revoked_at`` on its day/month badges; featured
+badges are kept. Revoked badges are hidden from every read path and never emailed, but
+their rows stay, so the award jobs still see the slot as taken and never re-award it
+to the runner-up. The publication itself stays eligible: having been resubmitted, it
+is ranked for its new day/month like any fresh submission and can win again.
 """
 
 from __future__ import annotations
@@ -22,7 +29,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -89,6 +96,22 @@ async def _insert_badge(db: AsyncSession, **values) -> uuid.UUID | None:
     stmt = pg_insert(Badge).values(**values).on_conflict_do_nothing().returning(Badge.id)
     result = await db.execute(stmt)
     return result.scalar_one_or_none()
+
+
+async def revoke_rank_badges(db: AsyncSession, publication_id: uuid.UUID) -> int:
+    """Revoke a publication's day/month badges because it is being resubmitted.
+
+    Featured badges are kept. Does not commit (the caller's commit covers it). Returns
+    how many badges were revoked.
+    """
+    result = await db.execute(
+        update(Badge)
+        .where(Badge.publication_id == publication_id)
+        .where(Badge.type.in_(("day", "month")))
+        .where(Badge.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(timezone.utc))
+    )
+    return result.rowcount or 0
 
 
 async def award_featured_badges(db: AsyncSession) -> list[uuid.UUID]:
@@ -173,6 +196,8 @@ async def award_daily_badges(db: AsyncSession, day: date | None = None) -> list[
         first_day = today - timedelta(days=DAILY_LOOKBACK_DAYS)
         days = [first_day + timedelta(days=i) for i in range((today - first_day).days)]
 
+    # Includes revoked badges on purpose: a slot emptied by a resubmit is never
+    # re-awarded to the runner-up.
     existing = await db.execute(
         select(Badge.period_start).where(
             and_(Badge.type == "day", Badge.period_start.in_(days))
@@ -216,6 +241,8 @@ async def award_monthly_badges(db: AsyncSession, month_start: date | None = None
     month_end = next_month_start(month_start)
     last_day = month_end - timedelta(days=1)
 
+    # Includes revoked badges on purpose: a slot emptied by a resubmit is never
+    # re-awarded to the runner-up.
     existing = await db.execute(
         select(Badge.category).where(
             and_(Badge.type == "month", Badge.period_start == month_start)
@@ -286,6 +313,7 @@ async def send_due_badge_emails(db: AsyncSession, ids: list[uuid.UUID] | None = 
         select(Badge)
         .options(selectinload(Badge.publication), selectinload(Badge.user))
         .where(Badge.email_sent_at.is_(None))
+        .where(Badge.revoked_at.is_(None))
         .order_by(Badge.created_at)
         .limit(200)
     )
@@ -492,8 +520,11 @@ def badge_to_out(badge: Badge, pub: Publication, author=None) -> BadgeOut:
 
 
 def _with_pub():
-    return select(Badge).options(
-        selectinload(Badge.publication), selectinload(Badge.user)
+    """Live (non-revoked) badges with their publication and owner loaded."""
+    return (
+        select(Badge)
+        .options(selectinload(Badge.publication), selectinload(Badge.user))
+        .where(Badge.revoked_at.is_(None))
     )
 
 
@@ -560,7 +591,11 @@ async def get_current_badges(db: AsyncSession, category: str | None) -> CurrentB
     day = _serialise(day_row.scalars().all())
 
     latest_month = (
-        await db.execute(select(func.max(Badge.period_start)).where(Badge.type == "month"))
+        await db.execute(
+            select(func.max(Badge.period_start)).where(
+                and_(Badge.type == "month", Badge.revoked_at.is_(None))
+            )
+        )
     ).scalar_one_or_none()
     month: list[BadgeOut] = []
     if latest_month is not None:
