@@ -9,11 +9,9 @@ export interface DateFilterValue {
   dateTo?: string;
 }
 
+/** UTC calendar date — listings use UTC days (see LISTING_TIMEZONE in hooks/usePublications). */
 function toIsoDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return d.toISOString().slice(0, 10);
 }
 
 export function datePresetToRange(preset: DatePreset): { dateFrom?: string; dateTo?: string } {
@@ -22,8 +20,8 @@ export function datePresetToRange(preset: DatePreset): { dateFrom?: string; date
   const end = toIsoDate(today);
   if (preset === "today") return { dateFrom: end, dateTo: end };
   const start = new Date(today);
-  if (preset === "7d") start.setDate(start.getDate() - 6);
-  if (preset === "30d") start.setDate(start.getDate() - 29);
+  if (preset === "7d") start.setUTCDate(start.getUTCDate() - 6);
+  if (preset === "30d") start.setUTCDate(start.getUTCDate() - 29);
   return { dateFrom: toIsoDate(start), dateTo: end };
 }
 

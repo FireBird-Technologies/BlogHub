@@ -16,7 +16,7 @@ import SidebarPublications from "../components/publication/SidebarPublications";
 import EditPublicationFieldModal, { type EditableField } from "../components/publication/EditPublicationFieldModal";
 import PublicationLiveModal from "../components/publication/PublicationLiveModal";
 import NotFound from "./NotFound";
-import { usePublication, getClientTimezone } from "../hooks/usePublications";
+import { usePublication, LISTING_TIMEZONE } from "../hooks/usePublications";
 import { useAuth } from "../context/AuthContext";
 import { usePublicationUpvote } from "../hooks/usePublicationUpvote";
 import { resolveSocialIcon } from "../lib/socialIcons";
@@ -306,7 +306,7 @@ export default function PublicationDetail() {
   const { data: activeFeature } = useActiveFeature();
   const { data: badges } = usePublicationBadges(pub?.id);
   const { user } = useAuth();
-  const tzShort = tz || getClientTimezone();
+  const tzShort = tz || LISTING_TIMEZONE;
   const [thumbError, setThumbError] = useState(false);
   const [commentFocusSignal, setCommentFocusSignal] = useState(0);
   const [editField, setEditField] = useState<EditableField | null>(null);

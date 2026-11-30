@@ -1,23 +1,22 @@
 import type { Publication } from "../types/models";
 
-/** Local calendar YYYY-MM-DD for grouping (browser timezone). */
-export function localDateKey(iso: string | undefined | null): string {
+/* Day sections use UTC calendar days — the same days the "Top Blog of the Day" badge is
+ * awarded for (backend helpers/badges.py), so each section holds at most one daily
+ * winner. A viewer's local day would straddle two UTC days and show two medals in one
+ * section and none in the next. */
+
+/** UTC calendar YYYY-MM-DD for grouping. */
+export function utcDateKey(iso: string | undefined | null): string {
   if (!iso) return "";
-  const d = new Date(iso);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return new Date(iso).toISOString().slice(0, 10);
 }
 
 export function todayKey(): string {
-  return localDateKey(new Date().toISOString());
+  return utcDateKey(new Date().toISOString());
 }
 
 export function yesterdayKey(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return localDateKey(d.toISOString());
+  return utcDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
 }
 
 /** Section heading for a calendar bucket (dashboard list). */
@@ -43,11 +42,11 @@ export interface DayGroup {
   items: Publication[];
 }
 
-/** Group items by local date key; sort each bucket by score desc, then newest first, id desc. */
-export function groupPublicationsByLocalDay(publications: Publication[]): DayGroup[] {
+/** Group items by UTC date key; sort each bucket by score desc, then newest first, id desc. */
+export function groupPublicationsByUtcDay(publications: Publication[]): DayGroup[] {
   const map = new Map<string, Publication[]>();
   for (const pub of publications) {
-    const key = localDateKey(pub.created_at);
+    const key = utcDateKey(pub.created_at);
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(pub);
   }
