@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../lib/api";
 import { invalidatePublicationData } from "../lib/publicationCache";
@@ -6,6 +7,7 @@ import type {
   ComposedEmail,
   FeatureCheckout,
   FeaturedAvailability,
+  PastFeaturesPage,
   Publication,
   PublicationFromLinkPayload,
   RenewalContext,
@@ -107,4 +109,41 @@ export function useCreatePublicationFromLink() {
       api.post<Publication>("/api/publications/from-link", payload).then((r) => r.data),
     onSuccess: (pub) => invalidatePublicationData(queryClient, pub.id),
   });
+}
+
+/** Publications that have been featured, newest run first (offset-paged). */
+function fetchPastFeatured(page: number, pageSize: number) {
+  return api
+    .get<PastFeaturesPage>("/api/featured/past", {
+      params: { limit: pageSize, offset: (page - 1) * pageSize },
+    })
+    .then((r) => r.data);
+}
+
+/** Past featured runs, one page at a time. The list changes rarely, so pages stay fresh
+ *  for an hour and stay cached for a day (revisits and back-navigation don't refetch),
+ *  and the next page is prefetched so paging is instant. */
+export function usePastFeatured(page: number, pageSize = 10) {
+  const queryClient = useQueryClient();
+  const query = useQuery<PastFeaturesPage, Error>({
+    queryKey: ["featured", "past", page, pageSize],
+    queryFn: () => fetchPastFeatured(page, pageSize),
+    staleTime: 60 * 60 * 1000,
+    gcTime: 24 * 60 * 60 * 1000,
+    placeholderData: (prev) => prev,
+  });
+
+  const total = query.data?.total ?? 0;
+  const hasNext = page * pageSize < total;
+  useEffect(() => {
+    if (!hasNext) return;
+    void queryClient.prefetchQuery({
+      queryKey: ["featured", "past", page + 1, pageSize],
+      queryFn: () => fetchPastFeatured(page + 1, pageSize),
+      staleTime: 60 * 60 * 1000,
+      gcTime: 24 * 60 * 60 * 1000,
+    });
+  }, [queryClient, page, pageSize, hasNext]);
+
+  return query;
 }

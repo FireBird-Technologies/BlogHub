@@ -50,6 +50,8 @@ export interface Publication {
   my_claim_status: "none" | "pending" | "rejected";
   created_at: string;
   author: User;
+  /** Headline award (Featured > Month > Day), included in list responses. */
+  badge?: Badge | null;
 }
 
 export interface PaginatedPublications {
@@ -225,4 +227,76 @@ export interface FeatureCheckout {
   amount_cents: number;
   start_date: string;
   end_date: string;
+}
+
+export type BadgeType = "featured" | "day" | "month";
+
+export interface BadgePublication {
+  id: string;
+  title: string;
+  url: string;
+  image_url: string | null;
+  image_position: string | null;
+  image_scale: number | null;
+  category: string;
+  is_unlisted: boolean;
+  author_id: string;
+  author_name: string | null;
+}
+
+/** An award earned by a publication: Featured, #1 of the Day, or #1–#3 of the Month
+ *  in a category. Images and embed snippets are served by the backend. */
+export interface Badge {
+  id: string;
+  type: BadgeType;
+  rank: number;
+  category: string | null;
+  period_start: string; // YYYY-MM-DD
+  period_end: string;
+  created_at: string;
+  eyebrow: string;
+  title: string;
+  alt: string;
+  link_url: string;
+  page_url: string;
+  png_url: string;
+  png_dark_url: string;
+  svg_url: string;
+  embed_url: string;
+  download_url: string;
+  width: number;
+  height: number;
+  embed: { iframe: string; html: string; markdown: string };
+  /** Post this link on social media: its preview card is the badge. */
+  share_url: string;
+  social_png_url: string;
+  social_square_png_url: string;
+  social_download_url: string;
+  social_square_download_url: string;
+  /** Pre-written post text (no hashtags or link). */
+  caption: string;
+  hashtags: string[];
+  publication: BadgePublication;
+}
+
+export interface CurrentBadges {
+  day: Badge | null;
+  month_start: string | null;
+  month: Badge[];
+}
+
+export interface PastFeature {
+  slot_id: string;
+  publication: Publication;
+  start_date: string;
+  end_date: string;
+  duration_days: number;
+  click_count: number;
+  is_live: boolean;
+  badge_id: string | null;
+}
+
+export interface PastFeaturesPage {
+  items: PastFeature[];
+  total: number;
 }

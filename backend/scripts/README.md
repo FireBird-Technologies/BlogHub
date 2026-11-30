@@ -8,7 +8,6 @@ as `CRON_SECRET` (the scripts read it from there so it's never hard-coded in cro
 |---|---|---|
 | `generate_roundups.sh` | `POST /api/roundups/generate` | 1st of month, 06:00 UTC |
 | `send_weekly_digest.sh` | `POST /api/publications/top-weekly/send-digest` | weekly |
-| `send_underrated_digest.sh` | `POST /api/publications/underrated-weekly/send-digest` | weekly |
 | _(droplet crontab only)_ | `POST /api/publications/blog2video-promo/send-digest` | Wednesdays |
 
 > Featured-slot reconciliation is **not** in this table — it runs inside the backend
@@ -65,24 +64,13 @@ user.
 /root/BlogHub/backend/scripts/send_weekly_digest.sh
 ```
 
-## Weekly underrated email digest
+## Removed: weekly underrated ("hidden gems") email
 
-`send_underrated_digest.sh` calls `POST /api/publications/underrated-weekly/send-digest`,
-which emails the 5 *lowest-upvoted* publications from the past 7 days to every subscribed
-user — a counterpart to the existing top-5 weekly digest. Same `X-Cron-Secret` guard and
-`backend/.env` config; no extra settings needed (reuses `RESEND_API_KEY` and
-`NEWSLETTER_FROM_EMAIL`).
-
-### Cron entry (`crontab -e` as root) — every Monday, 07:00 UTC
-
-```cron
-0 7 * * 1  /root/BlogHub/backend/scripts/send_underrated_digest.sh >> /var/log/bloghub-underrated.log 2>&1
-```
-
-### Run it manually any time
+The weekly underrated digest was removed, along with its script and endpoint. If its
+crontab line is still on the droplet, delete it:
 
 ```bash
-/root/BlogHub/backend/scripts/send_underrated_digest.sh
+crontab -l | grep -v send_underrated_digest | crontab -
 ```
 
 ## Featured slot reconciliation

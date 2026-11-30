@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Trigger the weekly top-5 email digest by calling the backend endpoint. Designed to
-# be run from cron on the droplet. The counterpart to send_underrated_digest.sh.
+# be run from cron on the droplet.
 #
 # Reads CRON_SECRET from backend/.env (alongside the rest of the backend config) so
 # no secret is hard-coded here. Best-effort: emails are sent per subscriber and

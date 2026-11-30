@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BarChart3, Check, Globe, Mail, MousePointerClick } from "lucide-react";
+import { BarChart3, Check, Globe, Mail, MousePointerClick, Star } from "lucide-react";
 import LegalPageLayout, { LegalSection } from "../components/legal/LegalPageLayout";
 import Button from "../components/ui/Button";
 import FeaturedReach from "../components/featured/FeaturedReach";
@@ -53,6 +53,7 @@ const PACKAGES = [
       "Announcement email drafted for your approval",
       "You choose when the email is sent",
       "Clicks and unique impressions in your analytics",
+      "“Featured on BlogHub” badge to embed on your site",
       "UTM-tagged outbound links during the run",
       "Good fit for launches, new posts, and short campaigns",
     ],
@@ -70,6 +71,7 @@ const PACKAGES = [
       "Editable subscriber announcement email included",
       "You choose the email send time",
       "UTM-tagged traffic for your own analytics",
+      "“Featured on BlogHub” badge to embed on your site",
       "More time to catch repeat dashboard visitors",
       "Better runway for newsletter and social promotion",
     ],
@@ -87,6 +89,7 @@ const PACKAGES = [
       "Editable subscriber announcement email included",
       "You choose the email send time",
       "Run-level clicks and unique impression tracking",
+      "“Featured on BlogHub” badge to embed on your site",
       "Best fit for evergreen pages and ongoing launches",
       "Longer visibility window across visitor habits",
     ],
@@ -180,6 +183,18 @@ function PricingContent() {
           .
         </p>
       </section>
+
+      <Link
+        to="/featured/previous"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4
+                   text-sm font-semibold text-gray-900 hover:border-amber-300 transition-colors"
+      >
+        <span className="flex items-center gap-2">
+          <Star size={16} className="text-amber-500" fill="currentColor" />
+          View previous featured publications
+        </span>
+        <span className="text-xs font-medium text-gray-500">See who&apos;s been featured →</span>
+      </Link>
 
       <FeaturedReach />
 
@@ -394,9 +409,14 @@ export default function FeaturedFaq() {
       showLastUpdated={false}
       headerRight={<SectionLinks section={section} onSection={setSection} />}
     >
-      <h2 className="text-lg font-semibold text-gray-900">
-        {section === "pricing" ? "Pricing" : "FAQs"}
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-lg font-semibold text-gray-900">
+          {section === "pricing" ? "Pricing" : "FAQs"}
+        </h2>
+        <Link to="/featured/previous" className={linkClass}>
+          View previous featured publications
+        </Link>
+      </div>
 
       {section === "pricing" ? <PricingContent /> : <FaqContent />}
     </LegalPageLayout>

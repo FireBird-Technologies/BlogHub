@@ -81,6 +81,7 @@ export default function DashboardPublicationList({
               <PublicationRow
                 publication={pub}
                 queryKey={queryKey}
+                badge={pub.badge ?? undefined}
                 // Position within the *unfiltered* page, so removing the featured row
                 // doesn't shift everyone else's number up by one.
                 listRank={
@@ -113,6 +114,7 @@ export default function DashboardPublicationList({
                     publication={pub}
                     queryKey={queryKey}
                     showTopTodayBadge={showTopToday}
+                    badge={pub.badge ?? undefined}
                   />
                 </li>
               );

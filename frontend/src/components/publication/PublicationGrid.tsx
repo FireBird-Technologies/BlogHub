@@ -123,6 +123,7 @@ export default function PublicationGrid({
             onOpenEmail={info?.onOpenEmail}
             onOpenAnalytics={info?.onOpenAnalytics}
             applyImageCrop={applyImageCrop}
+            badge={pub.badge ?? undefined}
           />
           );
         })}

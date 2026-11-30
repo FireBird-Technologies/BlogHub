@@ -25,6 +25,8 @@ import NotFound from "./pages/NotFound";
 import TermsOfService from "./pages/TermsOfService";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import FeaturedFaq from "./pages/FeaturedFaq";
+import PreviousFeatured from "./pages/PreviousFeatured";
+import BadgePage from "./pages/BadgePage";
 import ToolPage, { ToolsHub } from "./pages/ToolPage";
 import AdminApproveFeatured from "./pages/AdminApproveFeatured";
 
@@ -78,6 +80,8 @@ export default function App() {
               <Route path="/terms" element={<TermsOfService />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/featured-faq" element={<FeaturedFaq />} />
+              <Route path="/featured/previous" element={<PreviousFeatured />} />
+              <Route path="/badges/:id" element={<BadgePage />} />
               <Route path="/admin/approve-claim" element={<AdminApproveClaim />} />
               <Route path="/admin/block-claimer" element={<AdminBlockClaimer />} />
               <Route path="/admin/approve-featured" element={<AdminApproveFeatured />} />

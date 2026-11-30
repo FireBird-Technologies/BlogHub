@@ -229,3 +229,21 @@ class ReconcileOut(BaseModel):
     holds_released: int
     deactivated: int
     activated: int
+
+
+class PastFeatureOut(BaseModel):
+    slot_id: uuid.UUID
+    publication: PublicationOut
+    start_date: date
+    end_date: date
+    duration_days: int
+    click_count: int = 0
+    #: The run is happening right now (start_date <= today <= end_date).
+    is_live: bool = False
+    #: The "Featured Publication" badge awarded for this run, if any.
+    badge_id: uuid.UUID | None = None
+
+
+class PastFeaturesOut(BaseModel):
+    items: list[PastFeatureOut]
+    total: int

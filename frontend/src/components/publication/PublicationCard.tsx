@@ -9,7 +9,8 @@ import Avatar from "../ui/Avatar";
 import Spinner from "../ui/Spinner";
 import UpvoteButton from "./UpvoteButton";
 import CommentsModal from "./CommentsModal";
-import type { FeaturedEmail, MyBooking, Publication } from "../../types/models";
+import type { FeaturedEmail, MyBooking, Publication, Badge as AwardBadge } from "../../types/models";
+import RowBadgeInline from "../badges/RowBadgeInline";
 import { useAuth } from "../../context/AuthContext";
 import { publicationPath } from "../../lib/publicationUrl";
 import CropImage from "../ui/CropImage";
@@ -41,6 +42,8 @@ interface PublicationCardProps {
   onOpenAnalytics?: (booking: MyBooking) => void;
   /** Whether the saved thumbnail crop should affect this card image. */
   applyImageCrop?: boolean;
+  /** Best award earned by this publication, shown at the top of the card body. */
+  badge?: AwardBadge;
 }
 
 export default function PublicationCard({
@@ -54,6 +57,7 @@ export default function PublicationCard({
   onOpenEmail,
   onOpenAnalytics,
   applyImageCrop = true,
+  badge,
 }: PublicationCardProps) {
   const navigate = useNavigate();
   const { user, openLoginModal } = useAuth();
@@ -147,7 +151,10 @@ export default function PublicationCard({
       </div>
 
       <div className="flex flex-col flex-1 p-4 gap-2">
-        <Badge category={category} />
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
+          <Badge category={category} />
+          {badge && <RowBadgeInline badge={badge} isOwner={!!user && author?.id === user.id} />}
+        </div>
         <h3 className="text-sm font-semibold text-gray-900 leading-snug line-clamp-2">
           {title}
           {publication.is_verified && (

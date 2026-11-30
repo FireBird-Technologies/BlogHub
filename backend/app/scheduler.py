@@ -14,6 +14,7 @@ import asyncio
 import logging
 
 from app.database import AsyncSessionLocal
+from app.helpers.badges import award_all as award_badges
 from app.helpers.featured import reconcile_slots
 from app.helpers.featured_email import send_due_emails
 from app.helpers.featured_reminder import send_expiry_reminders
@@ -95,6 +96,20 @@ async def _reconcile_once() -> None:
                 )
         except Exception:  # noqa: BLE001
             logger.exception("Publication resubmit reminder send failed")
+
+        # After reconcile, so a run that went live this tick gets its badge right away.
+        # Day badges land in the first tick after UTC midnight; month badges in the
+        # first tick of the 1st. Every job is idempotent.
+        try:
+            awarded = await award_badges(db)
+            if any(awarded.values()):
+                logger.info(
+                    "Badges: %s featured, %s day, %s month awarded; %s email(s) sent",
+                    awarded["featured"], awarded["day"], awarded["month"], awarded["emails_sent"],
+                )
+        except Exception:  # noqa: BLE001
+            await db.rollback()
+            logger.exception("Badge awarding failed")
 
 
 async def _reconcile_loop() -> None:
