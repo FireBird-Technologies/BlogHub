@@ -4,7 +4,7 @@ import type { Badge } from "../../types/models";
 import { copyLink } from "../../lib/inAppBrowser";
 import { badgeShareTargets, defaultBadgePost } from "../../lib/badges";
 import MenuButton, { MenuDivider, MenuItem, MenuLabel } from "./MenuButton";
-import { FacebookIcon, InstagramIcon, LinkedInIcon, ThreadsIcon, XIcon } from "./BrandIcons";
+import { LinkedInIcon, XIcon } from "./BrandIcons";
 
 type EmbedKey = "iframe" | "html" | "markdown";
 const EMBEDS: { key: EmbedKey; label: string }[] = [
@@ -22,7 +22,7 @@ const downloadArrow = (
  * The two badge actions used everywhere (rows, cards, Profile → Badges, badge page),
  * matching the award email:
  *  - Download ▾  Badge / Landscape image / Square image
- *  - Share ▾     X · LinkedIn · Facebook · Instagram · Threads, then Copy iframe / HTML /
+ *  - Share ▾     X · LinkedIn, then Copy iframe / HTML /
  *                Markdown (copies straight to the clipboard — nothing opens)
  */
 export default function BadgeActions({
@@ -45,18 +45,9 @@ export default function BadgeActions({
   const composers = Object.fromEntries(
     badgeShareTargets(badge, defaultBadgePost(badge)).map((t) => [t.key, t.href]),
   );
-  const socials: { key: string; title: string; href: string; Icon: ComponentType<{ size?: number }>; download?: boolean }[] = [
+  const socials: { key: string; title: string; href: string; Icon: ComponentType<{ size?: number }> }[] = [
     { key: "x", title: "Share on X", href: composers.x, Icon: XIcon },
     { key: "linkedin", title: "Share on LinkedIn", href: composers.linkedin, Icon: LinkedInIcon },
-    { key: "facebook", title: "Share on Facebook", href: composers.facebook, Icon: FacebookIcon },
-    {
-      key: "instagram",
-      title: "Instagram — downloads the square image to post",
-      href: badge.social_square_download_url,
-      Icon: InstagramIcon,
-      download: true,
-    },
-    { key: "threads", title: "Share on Threads", href: composers.threads, Icon: ThreadsIcon },
   ];
 
   const copyEmbed = async (key: EmbedKey) => {
@@ -124,26 +115,25 @@ export default function BadgeActions({
         icon={Share2}
         iconOnly
         iconSize={iconSize}
-        menuWidth="w-60"
+        menuWidth="w-44"
         defaultOpen={openMenu === "share"}
       >
         {() => (
           <>
             <MenuLabel>Share</MenuLabel>
-            <div className="grid grid-cols-5 gap-1 px-1 pb-1">
-              {socials.map(({ key, title, href, Icon, download }) => (
+            <div className="flex gap-1.5 px-1 pb-1">
+              {socials.map(({ key, title, href, Icon }) => (
                 <a
                   key={key}
                   href={href}
                   title={title}
                   aria-label={title}
-                  target={download ? undefined : "_blank"}
-                  rel={download ? undefined : "noopener noreferrer"}
-                  download={download || undefined}
-                  className="flex h-10 items-center justify-center rounded-lg bg-gray-50 ring-1 ring-gray-900/5
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-8 w-11 items-center justify-center rounded-md bg-gray-50 ring-1 ring-gray-900/5
                              transition-colors hover:bg-gray-100"
                 >
-                  <Icon size={18} />
+                  <Icon size={15} />
                 </a>
               ))}
             </div>

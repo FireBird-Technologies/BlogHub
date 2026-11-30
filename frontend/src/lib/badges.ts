@@ -99,25 +99,14 @@ export function defaultBadgePost(b: Badge): string {
   return `${b.caption} ${b.hashtags.map((t) => `#${t}`).join(" ")}`;
 }
 
-/** Intent URLs for every network with a web share endpoint, prefilled with `text`. */
+/** Share intent URLs, prefilled with `text`: X and LinkedIn only (mirrors backend
+ *  `badge_share_targets`). */
 export function badgeShareTargets(b: Badge, text: string): BadgeShareTarget[] {
-  const url = b.share_url;
-  const u = encodeURIComponent(url);
-  const withUrl = encodeURIComponent(`${text} ${url}`);
+  const u = encodeURIComponent(b.share_url);
+  const withUrl = encodeURIComponent(`${text} ${b.share_url}`);
   const t = encodeURIComponent(text);
   return [
     { key: "x", name: "X", href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
     { key: "linkedin", name: "LinkedIn", href: `https://www.linkedin.com/feed/?shareActive=true&text=${withUrl}` },
-    { key: "facebook", name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-    { key: "whatsapp", name: "WhatsApp", href: `https://wa.me/?text=${withUrl}` },
-    { key: "threads", name: "Threads", href: `https://www.threads.net/intent/post?text=${withUrl}` },
-    { key: "bluesky", name: "Bluesky", href: `https://bsky.app/intent/compose?text=${withUrl}` },
-    { key: "reddit", name: "Reddit", href: `https://www.reddit.com/submit?url=${u}&title=${encodeURIComponent(b.caption)}` },
-    { key: "telegram", name: "Telegram", href: `https://t.me/share/url?url=${u}&text=${t}` },
-    {
-      key: "email",
-      name: "Email",
-      href: `mailto:?subject=${encodeURIComponent(b.caption)}&body=${withUrl}`,
-    },
   ];
 }
