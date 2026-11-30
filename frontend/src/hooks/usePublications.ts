@@ -2,14 +2,10 @@ import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery, useQuery } fr
 import api from "../lib/api";
 import type { PaginatedPublications, Publication } from "../types/models";
 
-export function getClientTimezone(): string {
-  if (typeof window === "undefined") return "UTC";
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
-  } catch {
-    return "UTC";
-  }
-}
+/** Listings, date filters and the day rank all use UTC calendar days — the same days
+ *  the "Top Blog of the Day" badge is awarded for — so every viewer sees the same
+ *  day boundaries whatever their own timezone. */
+export const LISTING_TIMEZONE = "UTC";
 
 interface UsePublicationsParams {
   category: string;
@@ -30,10 +26,9 @@ export function usePublications({
   dateFrom,
   dateTo,
 }: UsePublicationsParams) {
-  // The date_from/date_to bounds are calendar dates in the viewer's timezone;
-  // send that tz so the backend builds the day window in local time (only
-  // relevant when a date filter is active).
-  const tz = dateFrom || dateTo ? getClientTimezone() : undefined;
+  // date_from/date_to are UTC calendar dates (see LISTING_TIMEZONE); only sent with a
+  // date filter.
+  const tz = dateFrom || dateTo ? LISTING_TIMEZONE : undefined;
   return useInfiniteQuery<PaginatedPublications, Error>({
     queryKey: ["publications", { category, search, sort, limit, tag, dateFrom, dateTo, tz }],
     queryFn: ({ pageParam }) =>
@@ -78,7 +73,7 @@ export function usePublicationsPage({
   page,
   enabled = true,
 }: UsePublicationsPageParams) {
-  const tz = dateFrom || dateTo ? getClientTimezone() : undefined;
+  const tz = dateFrom || dateTo ? LISTING_TIMEZONE : undefined;
   const offset = Math.max(0, (page - 1) * limit);
   const queryKey = [
     "publications",
@@ -146,7 +141,7 @@ export function usePublicationsPreviewInfinite(limit: number, sort = "ranked") {
 }
 
 export function usePublication(id: string | undefined) {
-  const tz = getClientTimezone();
+  const tz = LISTING_TIMEZONE; // the day rank is computed over the UTC day
   const queryKey = ["publication", id, tz] as const;
 
   const query = useQuery<Publication>({
