@@ -654,12 +654,8 @@ export default function PublicationDetail() {
                 )}
               </p>
               {pub.created_at && (
-                <p
-                  className="flex items-center gap-1 text-xs text-gray-400 mt-1"
-                  title="Dates and day rank use UTC, the same days badges are awarded for"
-                >
-                  <Calendar size={11} /> {formatDate(pub.created_at)}
-                  <span className="text-[10px] uppercase tracking-wide">UTC</span>
+                <p className="flex items-center gap-1 text-xs text-gray-400 mt-1">
+                  <Calendar size={11} /> {formatDate(pub.created_at)} (UTC)
                 </p>
               )}
             </div>
