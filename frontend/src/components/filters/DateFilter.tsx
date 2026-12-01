@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { addDays, toISODate } from "../../lib/dates";
 
 export type DatePreset = "" | "today" | "7d" | "30d";
 
@@ -9,20 +10,14 @@ export interface DateFilterValue {
   dateTo?: string;
 }
 
-/** UTC calendar date — listings use UTC days (see LISTING_TIMEZONE in hooks/usePublications). */
-function toIsoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
 export function datePresetToRange(preset: DatePreset): { dateFrom?: string; dateTo?: string } {
   if (!preset) return {};
+  // Viewer-local calendar days; the backend reads them in the `tz` the hooks send.
   const today = new Date();
-  const end = toIsoDate(today);
+  const end = toISODate(today);
   if (preset === "today") return { dateFrom: end, dateTo: end };
-  const start = new Date(today);
-  if (preset === "7d") start.setUTCDate(start.getUTCDate() - 6);
-  if (preset === "30d") start.setUTCDate(start.getUTCDate() - 29);
-  return { dateFrom: toIsoDate(start), dateTo: end };
+  const start = addDays(today, preset === "7d" ? -6 : -29);
+  return { dateFrom: toISODate(start), dateTo: end };
 }
 
 const LABELS: Record<DatePreset, string> = {

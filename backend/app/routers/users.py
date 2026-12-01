@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.deps import get_current_user
 from app.helpers.auth import verify_unsubscribe_token
-from app.helpers.publications import build_publications_query
+from app.helpers.publications import build_publications_query, normalize_timezone
 from app.helpers.users import get_user_by_id, update_user_fields
 from app.models.comment import Comment
 from app.models.featured_email_recipient import FeaturedEmailRecipient
@@ -106,9 +106,14 @@ async def get_user_publications(
     user_id: uuid.UUID,
     cursor: str | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=50),
+    tz: str | None = Query(
+        default=None,
+        description="Viewer's IANA timezone; groups the ranked list by the viewer's calendar day.",
+    ),
     db: AsyncSession = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    day_timezone = normalize_timezone(tz)
     user = await get_user_by_id(db, user_id)
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -123,4 +128,5 @@ async def get_user_publications(
         user_id=current_user.id,
         filter_by_user_id=user_id,
         include_unlisted=(current_user.id == user_id),
+        day_timezone=day_timezone,
     )

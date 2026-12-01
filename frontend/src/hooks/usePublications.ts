@@ -1,11 +1,17 @@
 import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import api from "../lib/api";
 import type { PaginatedPublications, Publication } from "../types/models";
+import { localZone } from "../lib/dates";
 
-/** Listings, date filters and the day rank all use UTC calendar days — the same days
- *  the "Top Blog of the Day" badge is awarded for — so every viewer sees the same
- *  day boundaries whatever their own timezone. */
-export const LISTING_TIMEZONE = "UTC";
+/** Feed listings and date filters use the *viewer's* calendar days: day sections,
+ *  "Today", etc. follow the clock the viewer lives by. */
+export const FEED_TIMEZONE = localZone();
+
+/** Awards, the details-page date and the day rank use UTC calendar days — the days
+ *  the "Top Blog of the Day" badge is awarded for — so they read the same for
+ *  everyone. A viewer's local feed section can therefore occasionally hold two daily
+ *  winners (or a post whose badge names the neighbouring date); that's accepted. */
+export const AWARD_TIMEZONE = "UTC";
 
 interface UsePublicationsParams {
   category: string;
@@ -26,9 +32,8 @@ export function usePublications({
   dateFrom,
   dateTo,
 }: UsePublicationsParams) {
-  // date_from/date_to are UTC calendar dates (see LISTING_TIMEZONE); only sent with a
-  // date filter.
-  const tz = dateFrom || dateTo ? LISTING_TIMEZONE : undefined;
+  // Day sections and date_from/date_to are the viewer's calendar days.
+  const tz = FEED_TIMEZONE;
   return useInfiniteQuery<PaginatedPublications, Error>({
     queryKey: ["publications", { category, search, sort, limit, tag, dateFrom, dateTo, tz }],
     queryFn: ({ pageParam }) =>
@@ -73,7 +78,7 @@ export function usePublicationsPage({
   page,
   enabled = true,
 }: UsePublicationsPageParams) {
-  const tz = dateFrom || dateTo ? LISTING_TIMEZONE : undefined;
+  const tz = FEED_TIMEZONE;
   const offset = Math.max(0, (page - 1) * limit);
   const queryKey = [
     "publications",
@@ -108,11 +113,11 @@ export function usePublicationsPage({
 /** First page of publications for marketing / landing (no infinite scroll). */
 export function usePublicationsPreview(limit: number, sort = "ranked") {
   return useQuery<PaginatedPublications, Error>({
-    queryKey: ["publications-preview", limit, sort],
+    queryKey: ["publications-preview", limit, sort, FEED_TIMEZONE],
     queryFn: () =>
       api
         .get<PaginatedPublications>("/api/publications", {
-          params: { limit, sort },
+          params: { limit, sort, tz: FEED_TIMEZONE },
         })
         .then((r) => r.data),
   });
@@ -124,11 +129,11 @@ export const LANDING_PREVIEW_LIMIT = 10;
 /** Cursor-paginated publications for the landing "Latest" section (Load more). */
 export function publicationsPreviewInfiniteOptions(limit: number, sort = "ranked") {
   return infiniteQueryOptions<PaginatedPublications, Error>({
-    queryKey: ["publications-preview-infinite", limit, sort],
+    queryKey: ["publications-preview-infinite", limit, sort, FEED_TIMEZONE],
     queryFn: ({ pageParam }) =>
       api
         .get<PaginatedPublications>("/api/publications", {
-          params: { cursor: pageParam, limit, sort },
+          params: { cursor: pageParam, limit, sort, tz: FEED_TIMEZONE },
         })
         .then((r) => r.data),
     initialPageParam: undefined as string | undefined,
@@ -141,7 +146,7 @@ export function usePublicationsPreviewInfinite(limit: number, sort = "ranked") {
 }
 
 export function usePublication(id: string | undefined) {
-  const tz = LISTING_TIMEZONE; // the day rank is computed over the UTC day
+  const tz = AWARD_TIMEZONE; // the day rank is computed over the UTC (award) day
   const queryKey = ["publication", id, tz] as const;
 
   const query = useQuery<Publication>({

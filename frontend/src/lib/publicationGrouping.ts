@@ -1,22 +1,23 @@
 import type { Publication } from "../types/models";
+import { addDays, dayInZone, toISODate } from "./dates";
 
-/* Day sections use UTC calendar days — the same days the "Top Blog of the Day" badge is
- * awarded for (backend helpers/badges.py), so each section holds at most one daily
- * winner. A viewer's local day would straddle two UTC days and show two medals in one
- * section and none in the next. */
+/* Day sections use the viewer's *local* calendar days, matching the backend ranked
+ * feed (which groups by the `tz` the hooks send). The "Top Blog of the Day" badge is
+ * still awarded per UTC day (backend helpers/badges.py), and a local day straddles two
+ * UTC days, so a section can occasionally show two daily medals. That's accepted. */
 
-/** UTC calendar YYYY-MM-DD for grouping. */
-export function utcDateKey(iso: string | undefined | null): string {
+/** Viewer-local calendar YYYY-MM-DD for grouping. */
+export function localDateKey(iso: string | undefined | null): string {
   if (!iso) return "";
-  return new Date(iso).toISOString().slice(0, 10);
+  return dayInZone(iso);
 }
 
 export function todayKey(): string {
-  return utcDateKey(new Date().toISOString());
+  return toISODate(new Date());
 }
 
 export function yesterdayKey(): string {
-  return utcDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+  return toISODate(addDays(new Date(), -1));
 }
 
 /** Section heading for a calendar bucket (dashboard list). */
@@ -42,11 +43,11 @@ export interface DayGroup {
   items: Publication[];
 }
 
-/** Group items by UTC date key; sort each bucket by score desc, then newest first, id desc. */
-export function groupPublicationsByUtcDay(publications: Publication[]): DayGroup[] {
+/** Group items by local date key; sort each bucket by score desc, then newest first, id desc. */
+export function groupPublicationsByDay(publications: Publication[]): DayGroup[] {
   const map = new Map<string, Publication[]>();
   for (const pub of publications) {
-    const key = utcDateKey(pub.created_at);
+    const key = localDateKey(pub.created_at);
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(pub);
   }
