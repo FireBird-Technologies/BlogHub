@@ -13,7 +13,7 @@ import { publicationPath } from "../../lib/publicationUrl";
 import { firstSentence } from "../../lib/text";
 import { formatCategoryDisplay } from "../../constants/categories";
 import {
-  groupPublicationsByUtcDay,
+  groupPublicationsByDay,
   sectionTitleForKey,
   todayKey,
   yesterdayKey,
@@ -173,7 +173,7 @@ export default function LandingLatestPublications() {
   const items = featured
     ? allItems.filter((p) => p.id !== featured.publication.id)
     : allItems;
-  const sections = groupPublicationsByUtcDay(items);
+  const sections = groupPublicationsByDay(items);
   const todayK = todayKey();
   const yesterdayK = yesterdayKey();
 

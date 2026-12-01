@@ -4,7 +4,7 @@ import PublicationRow from "./PublicationRow";
 import EmptyState from "./EmptyState";
 import Spinner from "../ui/Spinner";
 import {
-  groupPublicationsByUtcDay,
+  groupPublicationsByDay,
   sectionTitleForKey,
   todayKey,
   yesterdayKey,
@@ -44,7 +44,7 @@ export default function DashboardPublicationList({
     [allItems, excludeId],
   );
 
-  const sections = useMemo(() => groupPublicationsByUtcDay(publications), [publications]);
+  const sections = useMemo(() => groupPublicationsByDay(publications), [publications]);
   const todayK = todayKey();
   const yesterdayK = yesterdayKey();
 

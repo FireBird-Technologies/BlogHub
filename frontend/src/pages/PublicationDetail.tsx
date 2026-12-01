@@ -16,7 +16,7 @@ import SidebarPublications from "../components/publication/SidebarPublications";
 import EditPublicationFieldModal, { type EditableField } from "../components/publication/EditPublicationFieldModal";
 import PublicationLiveModal from "../components/publication/PublicationLiveModal";
 import NotFound from "./NotFound";
-import { usePublication, LISTING_TIMEZONE } from "../hooks/usePublications";
+import { usePublication, AWARD_TIMEZONE } from "../hooks/usePublications";
 import { useAuth } from "../context/AuthContext";
 import { usePublicationUpvote } from "../hooks/usePublicationUpvote";
 import { resolveSocialIcon } from "../lib/socialIcons";
@@ -32,12 +32,15 @@ import PublicationBadges from "../components/badges/PublicationBadges";
 import type { PublicationId } from "../types/models";
 import { removePublicationFromCache } from "../lib/publicationCache";
 
+/** Submission date on the UTC calendar — the same day badges and the day rank use —
+ *  so it reads the same for every viewer (the feed sections use the viewer's own day). */
 function formatDate(iso: string | undefined): string {
   if (!iso) return "";
   return new Date(iso).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: AWARD_TIMEZONE,
   });
 }
 
@@ -306,7 +309,7 @@ export default function PublicationDetail() {
   const { data: activeFeature } = useActiveFeature();
   const { data: badges } = usePublicationBadges(pub?.id);
   const { user } = useAuth();
-  const tzShort = tz || LISTING_TIMEZONE;
+  const tzShort = tz || AWARD_TIMEZONE;
   const [thumbError, setThumbError] = useState(false);
   const [commentFocusSignal, setCommentFocusSignal] = useState(0);
   const [editField, setEditField] = useState<EditableField | null>(null);
@@ -651,8 +654,12 @@ export default function PublicationDetail() {
                 )}
               </p>
               {pub.created_at && (
-                <p className="flex items-center gap-1 text-xs text-gray-400 mt-1">
+                <p
+                  className="flex items-center gap-1 text-xs text-gray-400 mt-1"
+                  title="Dates and day rank use UTC, the same days badges are awarded for"
+                >
                   <Calendar size={11} /> {formatDate(pub.created_at)}
+                  <span className="text-[10px] uppercase tracking-wide">UTC</span>
                 </p>
               )}
             </div>

@@ -16,6 +16,7 @@ from app.helpers.publications import (
     build_publications_query,
     get_publication_by_id,
     list_distinct_tags,
+    normalize_timezone,
     resolve_publication_short_id,
     toggle_upvote,
 )
@@ -96,8 +97,9 @@ async def list_publications(
     date_to: date | None = Query(default=None),
     tz: str | None = Query(
         default=None,
-        description="IANA timezone the date_from/date_to calendar dates are expressed in "
-        "(browser tz recommended). Defaults to UTC.",
+        description="Viewer's IANA timezone (browser tz recommended). Used for the "
+        "date_from/date_to calendar dates and for the day sections of sort=ranked. "
+        "Defaults to UTC.",
     ),
     seed: int | None = Query(default=None),
     sort: str | None = Query(default="ranked"),
@@ -109,7 +111,8 @@ async def list_publications(
     # calendar day the user sees, then let the DB compare against UTC-stored
     # created_at. Without this, a bare date treated as UTC drops publications near
     # the local-day boundary.
-    filter_tz = ZoneInfo(_normalize_rank_tz(tz)) if (date_from or date_to) else timezone.utc
+    viewer_tz = normalize_timezone(tz)
+    filter_tz = ZoneInfo(viewer_tz)
     created_from = (
         datetime.combine(date_from, time.min, tzinfo=filter_tz) if date_from else None
     )
@@ -129,21 +132,8 @@ async def list_publications(
         seed=seed,
         user_id=user_id,
         sort=sort,
+        day_timezone=viewer_tz,
     )
-
-
-def _normalize_rank_tz(tz: str | None) -> str:
-    raw = (tz or "UTC").strip() or "UTC"
-    if len(raw) > 120:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid timezone")
-    try:
-        ZoneInfo(raw)
-    except Exception:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Unknown IANA timezone; use e.g. America/New_York or UTC",
-        ) from None
-    return raw
 
 
 @router.get("/publications/{publication_id}", response_model=PublicationOut)
@@ -175,7 +165,7 @@ async def get_publication(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Publication not found")
 
     user_id = current_user.id if current_user else None
-    rank_tz = _normalize_rank_tz(tz if tz is not None else "UTC")
+    rank_tz = normalize_timezone(tz if tz is not None else "UTC")
     pub = await get_publication_by_id(db, pub_uuid, user_id, rank_timezone=rank_tz)
     if not pub:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Publication not found")

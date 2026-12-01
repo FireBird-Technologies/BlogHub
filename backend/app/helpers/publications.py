@@ -8,12 +8,28 @@ from sqlalchemy import String, Text, bindparam, case, cast, select, update, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from fastapi import HTTPException, status
 
 from app.schemas.publication import PublicationOut, PaginatedPublications, SocialLinkOut, UpvoteResponse
 from app.schemas.user import UserOut
 from app.models.publication import CATEGORIES
 
 SHORT_ID_RE = re.compile(r"^[0-9a-f]{8}$")
+
+
+def normalize_timezone(tz: str | None) -> str:
+    """Validate an IANA timezone name from a query param; empty/None means UTC."""
+    raw = (tz or "UTC").strip() or "UTC"
+    if len(raw) > 120:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid timezone")
+    try:
+        ZoneInfo(raw)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Unknown IANA timezone; use e.g. America/New_York or UTC",
+        ) from None
+    return raw
 
 
 async def resolve_publication_short_id(db: AsyncSession, short_id: str) -> uuid.UUID | None:
@@ -349,6 +365,7 @@ async def build_publications_query(
     filter_by_user_id: uuid.UUID | None = None,
     sort: str | None = "ranked",
     include_unlisted: bool = False,
+    day_timezone: str = "UTC",
 ) -> PaginatedPublications:
     from app.models.publication import Publication
     from app.models.comment import Comment
@@ -358,7 +375,7 @@ async def build_publications_query(
             db, cursor=cursor, offset=offset, limit=limit, category=category, search=search,
             tag=tag, date_from=date_from, date_to=date_to,
             user_id=user_id, filter_by_user_id=filter_by_user_id,
-            include_unlisted=include_unlisted,
+            include_unlisted=include_unlisted, day_timezone=day_timezone,
         )
 
     if sort == "ranked_global":
@@ -434,6 +451,7 @@ async def _ranked_query(
     user_id: uuid.UUID | None,
     filter_by_user_id: uuid.UUID | None = None,
     include_unlisted: bool = False,
+    day_timezone: str = "UTC",
 ) -> PaginatedPublications:
     from app.models.publication import Publication
     from app.models.comment import Comment
@@ -443,10 +461,14 @@ async def _ranked_query(
         .group_by(Comment.publication_id)
         .subquery("cc")
     )
-    # Primary sort: calendar day (UTC) the post was submitted — newest day first.
+    # Primary sort: calendar day the post was submitted, in the *viewer's* timezone
+    # (day_timezone), newest day first — so feed sections match the viewer's own days.
+    # Badges are still awarded per UTC day (helpers/badges.py), so a local day can
+    # occasionally hold two daily winners; that's accepted.
     # Secondary sort within each day: total engagement (upvotes + comments), highest first.
     # Ties on engagement within a day: newest publication first (created_at, then id).
-    day_expr = func.date_trunc("day", Publication.created_at)
+    # timezone(tz, timestamptz) -> naive local timestamp; truncating that gives the local day.
+    day_expr = func.date_trunc("day", func.timezone(day_timezone, Publication.created_at))
     engagement_expr = (Publication.upvote_count + func.coalesce(cc_sub.c.cnt, 0))
 
     def _base():
@@ -487,6 +509,9 @@ async def _ranked_query(
     if cursor:
         cursor_day_str, cursor_engagement, cursor_created, cursor_id = decode_score_cursor(cursor)
         cursor_day_ts = datetime.fromisoformat(cursor_day_str)
+        if cursor_day_ts.tzinfo is not None:
+            # Cursor issued before day buckets became naive local days (was UTC timestamptz).
+            cursor_day_ts = cursor_day_ts.astimezone(timezone.utc).replace(tzinfo=None)
         stmt = stmt.where(or_(
             day_expr < cursor_day_ts,
             and_(day_expr == cursor_day_ts, engagement_expr < cursor_engagement),
