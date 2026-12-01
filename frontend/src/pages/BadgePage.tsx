@@ -3,7 +3,6 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import Navbar from "../components/layout/Navbar";
 import Spinner from "../components/ui/Spinner";
 import BadgeEmblem from "../components/badges/BadgeEmblem";
-import BadgeSharePanel, { type PanelSection } from "../components/badges/BadgeSharePanel";
 import BadgeActions from "../components/badges/BadgeActions";
 import NotFound from "./NotFound";
 import { useBadge } from "../hooks/useBadges";
@@ -26,7 +25,7 @@ export default function BadgePage() {
   const [searchParams] = useSearchParams();
   // The award email links here with ?open=download|share|embed.
   const openParam = searchParams.get("open");
-  const initialOpen: PanelSection | undefined =
+  const initialOpen: "download" | "share" | "embed" | undefined =
     openParam === "download" || openParam === "share" || openParam === "embed" ? openParam : undefined;
   const { data: badge, isLoading, isError } = useBadge(id);
   const { user, openLoginModal } = useAuth();
@@ -85,6 +84,19 @@ export default function BadgePage() {
             </div>
           </div>
 
+          <div className="flex flex-col gap-2">
+          {/* Download (owner only) + Share — each opens its menu; ?open=… from the award email opens one on load. */}
+          <div className="flex justify-end">
+            <BadgeActions
+              badge={badge}
+              size="md"
+              showDownload={isOwner}
+              openMenu={
+                initialOpen === "download" && isOwner ? "download" : initialOpen ? "share" : undefined
+              }
+            />
+          </div>
+
           <div className="flex items-center gap-3 rounded-xl bg-white/70 ring-1 ring-gray-100 p-3">
             <div className="min-w-0 flex-1">
               <p className="text-xs text-gray-400">Awarded to</p>
@@ -105,14 +117,7 @@ export default function BadgePage() {
               </Link>
             )}
           </div>
-
-          {isOwner ? (
-            <BadgeSharePanel badge={badge} initialOpen={initialOpen} />
-          ) : (
-            <div className="flex justify-center">
-              <BadgeActions badge={badge} size="md" showDownload={false} openMenu={initialOpen ? "share" : undefined} />
-            </div>
-          )}
+          </div>
 
           {!isOwner && (
             !user && (
