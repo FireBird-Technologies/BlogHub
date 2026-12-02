@@ -6,19 +6,20 @@ Three award jobs, all idempotent and run by the hourly scheduler tick:
   has arrived gets a "Featured Publication" badge.
 - ``award_daily_badges`` — once a UTC day has ended, the top publication *submitted*
   that day (upvotes + comments, newest first on ties) is "Top Blog of the Day".
-- ``award_monthly_badges`` — from the 1st, the top 3 publications submitted in each
-  category during the previous month get monthly badges ("Top in Tech for Sep 2026").
-  Same ranking as the monthly roundups.
+- ``award_monthly_badges`` — from the 1st, the top 3 publications in each category by
+  *overall* standing (upvotes + comments made before the month ended, whenever the
+  publication was submitted) get monthly badges ("Top in Tech for Sep 2026"). A
+  publication that stays on top wins again every month.
 
 Every new badge is emailed to the owner (`send_due_badge_emails`). A failed send
 leaves ``email_sent_at`` NULL, so the next tick retries it.
 
 Revocation: resubmitting a publication (any action that resets its ``created_at``)
-calls `revoke_rank_badges`, which sets ``revoked_at`` on its day/month badges; featured
-badges are kept. Revoked badges are hidden from every read path and never emailed, but
+calls `revoke_rank_badges`, which sets ``revoked_at`` on its day badges. Monthly badges
+(overall standing doesn't depend on the submission date) and featured badges are kept. Revoked badges are hidden from every read path and never emailed, but
 their rows stay, so the award jobs still see the slot as taken and never re-award it
 to the runner-up. The publication itself stays eligible: having been resubmitted, it
-is ranked for its new day/month like any fresh submission and can win again.
+is ranked for its new day like any fresh submission and can win again.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -45,16 +46,13 @@ from app.helpers.badge_render import (
     badge_texts,
 )
 from app.helpers.email import _publication_detail_url, send_badge_awarded_notification
-from app.helpers.roundups import (
-    next_month_start,
-    previous_month_start,
-    top_for_month_per_category,
-)
+from app.helpers.roundups import next_month_start, previous_month_start
 from app.helpers.users import is_mailable
 from app.models.badge import Badge
 from app.models.comment import Comment
 from app.models.featured_slot import FeaturedSlot
 from app.models.publication import CATEGORIES, Publication
+from app.models.upvote import Upvote
 from app.schemas.badge import BadgeEmbedOut, BadgeOut, BadgePublicationOut, CurrentBadgesOut
 from app.settings import settings
 
@@ -99,15 +97,16 @@ async def _insert_badge(db: AsyncSession, **values) -> uuid.UUID | None:
 
 
 async def revoke_rank_badges(db: AsyncSession, publication_id: uuid.UUID) -> int:
-    """Revoke a publication's day/month badges because it is being resubmitted.
+    """Revoke a publication's day badges because it is being resubmitted.
 
-    Featured badges are kept. Does not commit (the caller's commit covers it). Returns
+    Monthly badges rank overall standing, not the submission date, so they are kept;
+    featured badges too. Does not commit (the caller's commit covers it). Returns
     how many badges were revoked.
     """
     result = await db.execute(
         update(Badge)
         .where(Badge.publication_id == publication_id)
-        .where(Badge.type.in_(("day", "month")))
+        .where(Badge.type == "day")
         .where(Badge.revoked_at.is_(None))
         .values(revoked_at=datetime.now(timezone.utc))
     )
@@ -233,13 +232,55 @@ async def award_daily_badges(db: AsyncSession, day: date | None = None) -> list[
     return created
 
 
+async def top_overall_for_category(
+    db: AsyncSession, category: str, as_of: datetime, limit: int = MONTHLY_BADGE_COUNT
+) -> list[tuple[Publication, int, int]]:
+    """The top non-unlisted publications in `category` by overall standing at `as_of`.
+
+    Score = upvotes + comments as they stood at `as_of`, whenever the publication was
+    submitted. Upvotes start from the stored `upvote_count` (what the site shows and
+    ranks by — some upvotes have no row) minus the upvotes recorded since `as_of`.
+    Returns (publication, upvotes, comments) as at `as_of`. Ties: newest first, then
+    id. Keep in sync with migration 0038.
+    """
+    up_sub = (
+        select(Upvote.publication_id, func.count(Upvote.id).label("cnt"))
+        .where(Upvote.created_at >= as_of)
+        .group_by(Upvote.publication_id)
+        .subquery("up")
+    )
+    cc_sub = (
+        select(Comment.publication_id, func.count(Comment.id).label("cnt"))
+        .where(Comment.created_at < as_of)
+        .group_by(Comment.publication_id)
+        .subquery("cc")
+    )
+    upvotes = func.greatest(Publication.upvote_count - func.coalesce(up_sub.c.cnt, 0), 0)
+    comments = func.coalesce(cc_sub.c.cnt, 0)
+    score = upvotes + comments
+    stmt = (
+        select(Publication, upvotes, comments)
+        .outerjoin(up_sub, Publication.id == up_sub.c.publication_id)
+        .outerjoin(cc_sub, Publication.id == cc_sub.c.publication_id)
+        .where(Publication.category == category)
+        .where(Publication.is_unlisted.is_(False))
+        # A resubmit moves created_at past as_of, but its earlier activity still counts.
+        .where(or_(Publication.created_at < as_of, score > 0))
+        .order_by(score.desc(), Publication.created_at.desc(), Publication.id.desc())
+        .limit(limit)
+    )
+    return [(p, int(u), int(c)) for p, u, c in (await db.execute(stmt)).all()]
+
+
 async def award_monthly_badges(db: AsyncSession, month_start: date | None = None) -> list[uuid.UUID]:
-    """Award the top 3 per category for `month_start`'s month (default: last month)."""
+    """Award the top 3 per category by overall standing at the end of `month_start`'s
+    month (default: last month)."""
     month_start = (month_start or previous_month_start()).replace(day=1)
     if month_start >= _utc_today().replace(day=1):
         raise ValueError("That month hasn't finished yet.")
     month_end = next_month_start(month_start)
     last_day = month_end - timedelta(days=1)
+    as_of = datetime(month_end.year, month_end.month, month_end.day, tzinfo=timezone.utc)
 
     # Includes revoked badges on purpose: a slot emptied by a resubmit is never
     # re-awarded to the runner-up.
@@ -250,26 +291,15 @@ async def award_monthly_badges(db: AsyncSession, month_start: date | None = None
     )
     done_categories = {c for (c,) in existing.all()}
 
-    # Only categories with a submission that month can have winners. Runs every hour,
-    # so this keeps the no-op ticks to a single query for the rest of the month.
     active = await db.execute(
-        select(Publication.category)
-        .where(Publication.created_at >= month_start)
-        .where(Publication.created_at < month_end)
-        .where(Publication.is_unlisted.is_(False))
-        .distinct()
+        select(Publication.category).where(Publication.is_unlisted.is_(False)).distinct()
     )
     created: list[uuid.UUID] = []
     for (category,) in active.all():
         if category in done_categories:
             continue
-        pubs = (
-            await top_for_month_per_category(
-                db, category, set(), month_start=month_start, month_end=month_end
-            )
-        )[:MONTHLY_BADGE_COUNT]
-        counts = await _comment_counts(db, [p.id for p in pubs])
-        for rank, pub in enumerate(pubs, start=1):
+        top = await top_overall_for_category(db, category, as_of)
+        for rank, (pub, upvotes, comments) in enumerate(top, start=1):
             if new_id := await _insert_badge(
                 db,
                 publication_id=pub.id,
@@ -279,8 +309,8 @@ async def award_monthly_badges(db: AsyncSession, month_start: date | None = None
                 category=category,
                 period_start=month_start,
                 period_end=last_day,
-                upvote_count=pub.upvote_count,
-                comment_count=counts.get(pub.id, 0),
+                upvote_count=upvotes,
+                comment_count=comments,
             ):
                 created.append(new_id)
     await db.commit()
