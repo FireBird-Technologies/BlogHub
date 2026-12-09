@@ -24,7 +24,7 @@ interface FeaturedReachProps {
 }
 
 export default function FeaturedReach({ variant = "page", durationDays }: FeaturedReachProps) {
-  // The outcome tile cycles 15,000 visitors → ~300 clicks → ~20 new customers → ~50 new subs.
+  // The outcome tile cycles 15,000 visitors → 3,000 email sends → ~300 clicks → ~20 new customers → ~50 new subs.
   const outcome = FEATURE_OUTCOMES[useOutcomeIndex()];
   // Inside the booking modal the buyer has already decided and is picking dates, so
   // this is a single slim strip: three numbers and the estimate caveat, nothing else.
