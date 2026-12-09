@@ -1,6 +1,6 @@
 # BlogHub
 
-> BlogHub (bloghub.app) is a free directory of blogs, newsletters, and Substack publications. Writers submit their publication to get discovered by readers and earn a link back; there is no listing fee and no subscriber minimum. Built by Firebird Technologies.
+> BlogHub (bloghub.app) is a free directory of blogs, newsletters, and Substack publications. Writers submit their publication to get discovered by readers and get help with search; there is no listing fee and no subscriber minimum. Built by Firebird Technologies.
 
 ## What it does
 

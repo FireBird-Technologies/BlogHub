@@ -120,7 +120,7 @@ function RoundupItem({ pub, position }: { pub: Publication; position: number }) 
                       key={link.url}
                       href={link.url}
                       target="_blank"
-                      rel="noopener noreferrer"
+                      rel="nofollow ugc noopener noreferrer"
                       className="text-[11px] font-medium text-gray-400 hover:text-red-600 transition-colors
                                  px-1.5 py-0.5 rounded border border-gray-200 hover:border-red-200"
                     >
@@ -152,7 +152,7 @@ function RoundupItem({ pub, position }: { pub: Publication; position: number }) 
           <a
             href={pub.url}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="nofollow ugc noopener noreferrer"
             className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700 transition-colors"
           >
             Visit <ArrowUpRight size={12} />

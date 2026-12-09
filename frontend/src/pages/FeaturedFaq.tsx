@@ -247,8 +247,8 @@ function FaqContent() {
 
       <LegalSection title="How much traffic does it get?">
         <p>
-          {LEGAL.siteName} gets around 10,000 visitors per month. Based on past features, a featured listing gets
-          around 50 to 80 clicks to its site in a week {ESTIMATE_DISCLAIMER}.
+          Based on past features, a featured run has brought around 300 clicks, 20 new customers
+          or 50 new subscribers, at roughly 50 to 80 clicks to its site per week {ESTIMATE_DISCLAIMER}.
         </p>
         <p>
           Our traffic is roughly 70% US and another 20% from other developed countries, so

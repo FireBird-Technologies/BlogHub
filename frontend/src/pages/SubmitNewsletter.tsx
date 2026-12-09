@@ -63,7 +63,7 @@ export default function SubmitNewsletter() {
               {LEGAL.siteName} is a free newsletter and blog directory where readers browse
               publications by category and upvote the ones worth subscribing to. Add yours in about a
               minute — paste a URL, pick a category, publish. You get discovery traffic, a permanent
-              listing page, and a do-follow link back to your site.
+              listing page, and help with search.
             </p>
 
             <div className="flex flex-col items-center gap-3 mt-4">

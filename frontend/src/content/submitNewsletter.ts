@@ -17,7 +17,7 @@ export const SUBMIT_NEWSLETTER = {
 
   metaTitle: "Submit Your Newsletter — Free Newsletter Directory | BlogHub",
   metaDescription:
-    "Submit your newsletter to BlogHub's free directory. List a Substack, beehiiv, Ghost, or self-hosted publication in a minute and get discovery traffic, a permanent listing page, and a link back to your site.",
+    "Submit your newsletter to BlogHub's free directory. List a Substack, beehiiv, Ghost, or self-hosted publication in a minute and get discovery traffic, a permanent listing page, and help with search.",
 
   benefits: [
     {
@@ -29,8 +29,8 @@ export const SUBMIT_NEWSLETTER = {
       body: "Your listing gets its own page with your title, description, and a link to your publication. It stays up and stays crawlable — a social post is gone in a day.",
     },
     {
-      title: "A link back to your site",
-      body: "Every listing links out to your publication, so search engines have one more path to your content. Directory links are the standard first move for a new publication with no backlinks yet.",
+      title: "Help with search",
+      body: "Your listing is a permanent, indexable page about your publication, so people searching for your topic have one more place to find you. It's a sensible first move for a new publication nobody has heard of yet.",
     },
   ],
 
@@ -80,9 +80,9 @@ export const SUBMIT_NEWSLETTER = {
         "Listings go live as soon as you publish them — there's no queue to sit in. We remove spam and dead links after the fact rather than making every writer wait on a manual review.",
     },
     {
-      question: "Do I get a link back to my site?",
+      question: "Does listing on BlogHub help with search?",
       answer:
-        "Yes. Your listing page links out to your publication, which gives search engines another route to your content. It's one link, not a magic ranking fix, but it's the kind of link a brand-new publication has no other way to get.",
+        "It can. Your listing is its own indexable page with your title, description, and category, so it can show up when people search for your topic and send them on to your publication. It's not a magic ranking fix, but it's one more way for a brand-new publication to be found.",
     },
     {
       question: "What's the difference between a newsletter directory and a newsletter aggregator?",

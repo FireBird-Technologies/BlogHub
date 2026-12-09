@@ -16,7 +16,7 @@ export default function PreviousFeatured() {
 
   useDocumentMeta({
     title: "Previously featured publications — BlogHub",
-    description: "Every publication that has been featured on BlogHub, with the dates of each run.",
+    description: "Every publication that has been featured on BlogHub, with the upvotes each one received.",
     canonicalUrl: `${window.location.origin}/featured/previous`,
     type: "website",
   });

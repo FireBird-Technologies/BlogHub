@@ -106,7 +106,7 @@ export default function BadgePage() {
               <a
                 href={pubHref}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="nofollow ugc noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700"
               >
                 Visit <ExternalLink size={12} />

@@ -72,7 +72,7 @@ export const TOOLS: ToolDef[] = [
       {
         heading: "Named it? Get your first readers",
         paragraphs: [
-          "A new blog has no traffic and no backlinks. Listing it on BlogHub gives it a permanent, indexable page and puts it in front of readers who are browsing for new blogs to follow.",
+          "A new blog has no traffic and nobody searching for it. Listing it on BlogHub gives it a permanent, indexable page and puts it in front of readers who are browsing for new blogs to follow.",
         ],
         ctaPath: "/submit-your-newsletter",
         ctaLabel: "List your blog on BlogHub",

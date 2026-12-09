@@ -1,9 +1,8 @@
 import { Link } from "react-router-dom";
-import { CalendarDays, ExternalLink } from "lucide-react";
+import { ArrowBigUp, ExternalLink } from "lucide-react";
 import type { PastFeature } from "../../types/models";
 import { publicationPath } from "../../lib/publicationUrl";
 import { formatCategoryDisplay } from "../../constants/categories";
-import { dayLabel, rangeStartLabel } from "../../lib/badges";
 import CropImage from "../ui/CropImage";
 import Avatar from "../ui/Avatar";
 import Spinner from "../ui/Spinner";
@@ -36,7 +35,7 @@ export default function PastFeaturedList({
         const pub = f.publication;
         const byline = pub.author?.tag ? `@${pub.author.tag}` : pub.author?.name?.split(/\s+/)[0] ?? "Reader";
         // Same anatomy as the dashboard's PublicationRow: thumbnail · meta/title/description/
-        // byline · a stat column (here the run length instead of comments/upvotes).
+        // byline · its upvote count.
         const row = (
           <>
             <div className="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-gray-100 overflow-hidden border border-gray-100">
@@ -86,13 +85,10 @@ export default function PastFeaturedList({
                 <span className="text-gray-300" aria-hidden>
                   |
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarDays size={13} className="shrink-0 text-gray-400" />
-                  <span>
-                    Featured from{" "}
-                    <span className="font-semibold text-gray-900">{rangeStartLabel(f.start_date, f.end_date)}</span> to{" "}
-                    <span className="font-semibold text-gray-900">{dayLabel(f.end_date)}</span>
-                  </span>
+                <span className="inline-flex items-center gap-1" title="Upvotes">
+                  <ArrowBigUp size={15} className="shrink-0 text-gray-400" />
+                  <span className="font-semibold text-gray-900">{pub.upvote_count ?? 0}</span>
+                  <span>upvote{pub.upvote_count === 1 ? "" : "s"}</span>
                 </span>
               </div>
             </div>
@@ -109,7 +105,7 @@ export default function PastFeaturedList({
         return (
           <li key={f.slot_id}>
             {pub.is_unlisted ? (
-              <a href={pub.url} target="_blank" rel="noopener noreferrer" className={cls}>
+              <a href={pub.url} target="_blank" rel="nofollow ugc noopener noreferrer" className={cls}>
                 {row}
               </a>
             ) : (

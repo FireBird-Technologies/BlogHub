@@ -209,7 +209,7 @@ function LinkEmbedsPanel({
               key={`${href}-${i}`}
               href={outboundUrl(href, "additional_link", isFeatured)}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="nofollow ugc noopener noreferrer"
               title={title}
               className="group flex flex-col rounded-lg border border-gray-200 bg-white overflow-hidden
                          hover:border-red-200 hover:bg-red-50/30 transition-colors min-w-0"
@@ -610,7 +610,7 @@ export default function PublicationDetail() {
             <a
               href={outboundUrl(pub.url, "main_link", isFeatured)}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="nofollow ugc noopener noreferrer"
               onClick={() => trackFeaturedClick(pub.id, isFeatured)}
               className="relative z-10 flex items-center gap-1.5 px-4 py-2 rounded-lg btn-gloss bg-red-600 hover:bg-red-700
                          text-white text-sm font-medium transition-colors cursor-pointer"

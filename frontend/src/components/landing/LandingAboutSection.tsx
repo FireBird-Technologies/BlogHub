@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Link, BookOpen, LineChart, Search } from "lucide-react";
+import { BookOpen, LineChart, Search } from "lucide-react";
 
 interface AboutCard {
   icon: React.ReactNode;
@@ -9,10 +9,10 @@ interface AboutCard {
 
 const aboutCards: AboutCard[] = [
   {
-    icon: <Link size={24} className="text-red-600" />,
-    title: "Build Backlinks",
+    icon: <Search size={24} className="text-red-600" />,
+    title: "Help With Search",
     description:
-      "Get quality backlinks from a curated directory. Every publication you submit creates a permanent link back to your site, boosting SEO.",
+      "Every publication you submit gets a permanent, indexable listing page, so people searching for your topic have one more way to find you.",
   },
   {
     icon: <BookOpen size={24} className="text-red-600" />,
@@ -49,7 +49,7 @@ export default function LandingAboutSection() {
             Grow Your Publication
           </h2>
           <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed">
-            Submit once and get SEO backlinks, AI-search visibility, and real readers.
+            Submit once and get help with search, AI-search visibility, and real readers.
           </p>
         </motion.div>
 

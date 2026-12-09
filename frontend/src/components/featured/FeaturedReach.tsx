@@ -1,6 +1,6 @@
 import { Globe, MousePointerClick, Users } from "lucide-react";
 import { Link } from "react-router-dom";
-import { LEGAL } from "../../constants/legal";
+import { FEATURE_OUTCOMES, FEATURE_OUTCOMES_TEXT, useOutcomeIndex } from "./RotatingOutcome";
 import {
   ESTIMATE_DISCLAIMER,
   FEATURED_REFUND_POLICY_PATH,
@@ -24,6 +24,8 @@ interface FeaturedReachProps {
 }
 
 export default function FeaturedReach({ variant = "page", durationDays }: FeaturedReachProps) {
+  // The outcome tile cycles ~300 clicks → ~20 new customers → ~50 new subs.
+  const outcome = FEATURE_OUTCOMES[useOutcomeIndex()];
   // Inside the booking modal the buyer has already decided and is picking dates, so
   // this is a single slim strip: three numbers and the estimate caveat, nothing else.
   if (variant === "compact") {
@@ -32,16 +34,18 @@ export default function FeaturedReach({ variant = "page", durationDays }: Featur
         value: durationDays ? estimatedClicksLabel(durationDays) : "50–80",
         label: durationDays ? `avg. clicks / ${durationDays} days*` : "avg. clicks / week*",
       },
-      { value: "10,000", label: "visitors" },
+      { value: outcome.value, label: outcome.label, rotating: true },
       { value: "70% US", label: "+20% other developed" },
     ];
     return (
       <section className="rounded-xl border border-red-100 bg-red-50/50 px-3 py-2">
         <div className="grid grid-cols-3 divide-x divide-red-100 text-center">
-          {tiles.map(({ value, label }) => (
-            <div key={label} className="px-1">
-              <p className="text-sm font-bold tracking-tight text-gray-900">{value}</p>
-              <p className="text-[10px] leading-tight text-gray-500">{label}</p>
+          {tiles.map(({ value, label, rotating }, i) => (
+            <div key={i} className="px-1" aria-label={rotating ? FEATURE_OUTCOMES_TEXT : undefined}>
+              <div key={rotating ? label : undefined} className={rotating ? "animate-word-in motion-reduce:animate-none" : undefined}>
+                <p className="text-sm font-bold tracking-tight text-gray-900">{value}</p>
+                <p className="text-[10px] leading-tight text-gray-500">{label}</p>
+              </div>
             </div>
           ))}
         </div>
@@ -59,11 +63,11 @@ export default function FeaturedReach({ variant = "page", durationDays }: Featur
           value: estimatedClicksLabel(durationDays),
           label: `estimated clicks over ${durationDays} days ${ESTIMATE_DISCLAIMER}`,
         },
-        { icon: Users, value: "10,000", label: "visitors" },
+        { icon: Users, value: outcome.value, label: outcome.label, rotating: true },
         { icon: Globe, value: "70% US", label: "plus 20% other developed countries" },
       ]
     : [
-        { icon: Users, value: "10,000", label: "visitors" },
+        { icon: Users, value: outcome.value, label: outcome.label, rotating: true },
         {
           icon: MousePointerClick,
           value: "50–80",
@@ -77,19 +81,25 @@ export default function FeaturedReach({ variant = "page", durationDays }: Featur
       <h3 className="text-sm font-semibold text-gray-900">What the slot reaches</h3>
 
       <div className="mt-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
-        {stats.map(({ icon: Icon, value, label }) => (
-          <div key={label} className="rounded-xl border border-red-100 bg-white p-3">
+        {stats.map(({ icon: Icon, value, label, rotating }, i) => (
+          <div
+            key={i}
+            className="rounded-xl border border-red-100 bg-white p-3"
+            aria-label={rotating ? FEATURE_OUTCOMES_TEXT : undefined}
+          >
             <Icon size={16} className="text-red-600" />
-            <p className="mt-2 text-xl font-bold tracking-tight text-gray-900">{value}</p>
-            <p className="mt-0.5 text-xs text-gray-500">{label}</p>
+            <div key={rotating ? label : undefined} className={rotating ? "animate-word-in motion-reduce:animate-none" : undefined}>
+              <p className="mt-2 text-xl font-bold tracking-tight text-gray-900">{value}</p>
+              <p className="mt-0.5 text-xs text-gray-500">{label}</p>
+            </div>
           </div>
         ))}
       </div>
 
       <div className="mt-4 flex flex-col gap-3 text-sm text-gray-600">
         <p>
-          {LEGAL.siteName} gets around 10,000 visitors per month. Based on past features, a featured listing gets
-          around 50 to 80 clicks to its site in a week {ESTIMATE_DISCLAIMER}.
+          Based on past features, a featured run has brought around 300 clicks, 20 new customers
+          or 50 new subscribers, at roughly 50 to 80 clicks to its site per week {ESTIMATE_DISCLAIMER}.
         </p>
         <p>
           Our traffic is roughly 70% US and another 20% from other developed countries, so

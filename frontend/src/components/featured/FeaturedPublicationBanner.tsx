@@ -14,6 +14,7 @@ import { formatCategoryDisplay } from "../../constants/categories";
 import { publicationPath } from "../../lib/publicationUrl";
 import CropImage from "../ui/CropImage";
 import { LEGAL } from "../../constants/legal";
+import { RotatingOutcome, usePrefersReducedMotion } from "./RotatingOutcome";
 
 /** The card body of a live paid feature. */
 interface CardContent {
@@ -97,20 +98,6 @@ const WIDEST_NOUN = FEATURE_NOUNS.reduce((a, b) => (b.length > a.length ? b : a)
 
 const ROTATE_MS = 2400;
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(
-    () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (!mq) return;
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
-
 /** Cycles through FEATURE_NOUNS in place.
  *
  * Grid-stacked over an invisible sizer set to the widest noun, so every word renders
@@ -181,7 +168,7 @@ function OpenSlotBody() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-auto pt-0.5">
           <span className="text-[11px] font-semibold text-amber-700">From $60 for 7 days</span>
           <span className="text-gray-300">|</span>
-          <span className="text-[11px] font-medium text-gray-400">10,000 visitors</span>
+          <RotatingOutcome className="text-[11px] font-medium text-gray-400" />
         </div>
       </div>
     </div>

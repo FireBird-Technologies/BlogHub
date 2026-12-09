@@ -8,7 +8,7 @@ from app.settings import settings
 
 logger = logging.getLogger(__name__)
 
-_FIRECRAWL_URL = "https://api.firecrawl.dev/v1/scrape"
+_FIRECRAWL_URL = "https://api.firecrawl.dev/v2/scrape"
 
 
 def _canonical_url(url: str, mode: str = "publication") -> str:
@@ -68,9 +68,9 @@ async def scrape_with_firecrawl(url: str, mode: str = "publication") -> ScrapeRe
     data = body.get("data") or {}
     meta = data.get("metadata") or {}
 
-    title = _pick(meta, "ogTitle", "twitterTitle", "title")
-    description = _pick(meta, "ogDescription", "twitterDescription", "description")
-    image_url = _pick(meta, "ogImage", "twitterImage", "image")
+    title = _pick(meta, "ogTitle", "og:title", "twitterTitle", "twitter:title", "title")
+    description = _pick(meta, "ogDescription", "og:description", "twitterDescription", "twitter:description", "description")
+    image_url = _pick(meta, "ogImage", "og:image", "twitterImage", "twitter:image", "image")
     source = _pick(meta, "sourceURL", "url") or canonical
 
     return ScrapeResult(

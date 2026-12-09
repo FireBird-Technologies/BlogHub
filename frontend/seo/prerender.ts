@@ -181,7 +181,7 @@ async function dynamicRoutes(): Promise<Rendered[]> {
       description: desc.slice(0, 300),
       ogType: "article",
       body: page(
-        `<article><h1>${esc(p.title)}</h1><p>${esc(desc)}</p>${p.category ? `<p>Category: <a href="/category/${encodeURIComponent(p.category)}">${esc(p.category)}</a></p>` : ""}<p><a href="${esc(p.url)}" rel="noopener">Visit ${esc(p.title)}</a></p></article>`,
+        `<article><h1>${esc(p.title)}</h1><p>${esc(desc)}</p>${p.category ? `<p>Category: <a href="/category/${encodeURIComponent(p.category)}">${esc(p.category)}</a></p>` : ""}<p><a href="${esc(p.url)}" rel="nofollow ugc noopener">Visit ${esc(p.title)}</a></p></article>`,
       ),
     });
   }
@@ -231,9 +231,9 @@ function routes(): Rendered[] {
       path: "/",
       title: "BlogHub: Free Blog & Newsletter Directory",
       description:
-        "Submit your blog, newsletter, or Substack to BlogHub's free directory. Get discovered by real readers, drive traffic to your site, and earn a link back — no listing fee, no subscriber minimum.",
+        "Submit your blog, newsletter, or Substack to BlogHub's free directory. Get discovered by real readers, drive traffic to your site, and get help with search — no listing fee, no subscriber minimum.",
       body: page(
-        `<h1>BlogHub: the free blog and newsletter directory</h1><p>Submit your blog, newsletter, or Substack to BlogHub's free directory. Get discovered by real readers, drive traffic to your site, and earn a link back. No listing fee, no subscriber minimum.</p><p><a href="/submit-your-newsletter">Submit your newsletter</a></p><section><h2>Guides for growing a blog or newsletter</h2><ul><li><a href="/blogs/substack-alternatives">Substack alternatives and competitors</a></li><li><a href="/blogs/substack-vs-beehiiv">Substack vs beehiiv</a></li><li><a href="/blogs/best-newsletter-platforms">Best newsletter platforms</a></li><li><a href="/blogs/best-newsletter-directories">Best newsletter directories</a></li><li><a href="/blogs">All guides</a></li></ul></section><section><h2>Browse by category</h2><ul>${["Tech", "Business", "Finance", "Science", "Culture", "Health", "Education", "Design"].map((c) => `<li><a href="/category/${c}">${c} publications</a></li>`).join("")}</ul></section><section><h2>Free tools</h2><ul>${TOOLS.map((t) => `<li><a href="/tools/${t.slug}">${esc(t.heroTitle)}</a></li>`).join("")}</ul></section>`,
+        `<h1>BlogHub: the free blog and newsletter directory</h1><p>Submit your blog, newsletter, or Substack to BlogHub's free directory. Get discovered by real readers, drive traffic to your site, and get help with search. No listing fee, no subscriber minimum.</p><p><a href="/submit-your-newsletter">Submit your newsletter</a></p><section><h2>Guides for growing a blog or newsletter</h2><ul><li><a href="/blogs/substack-alternatives">Substack alternatives and competitors</a></li><li><a href="/blogs/substack-vs-beehiiv">Substack vs beehiiv</a></li><li><a href="/blogs/best-newsletter-platforms">Best newsletter platforms</a></li><li><a href="/blogs/best-newsletter-directories">Best newsletter directories</a></li><li><a href="/blogs">All guides</a></li></ul></section><section><h2>Browse by category</h2><ul>${["Tech", "Business", "Finance", "Science", "Culture", "Health", "Education", "Design"].map((c) => `<li><a href="/category/${c}">${c} publications</a></li>`).join("")}</ul></section><section><h2>Free tools</h2><ul>${TOOLS.map((t) => `<li><a href="/tools/${t.slug}">${esc(t.heroTitle)}</a></li>`).join("")}</ul></section>`,
       ),
       jsonLd: [
         { "@context": "https://schema.org", "@type": "WebSite", name: "BlogHub", url: SITE },

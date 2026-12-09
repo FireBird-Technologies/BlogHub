@@ -106,7 +106,7 @@ export const blogPosts: BlogPost[] = [
         heading: "List your newsletter on BlogHub so browsing readers can find you",
         paragraphs: [
           "Most of the channels above reach people who are already scrolling a feed. A directory reaches a different person: someone who has decided they want something new to read and is browsing a category to find it. That intent is why directory visitors convert so well, and it is why a listing is worth the few minutes it takes.",
-          "BlogHub is a free directory for newsletters and blogs. You paste your Substack URL, it pulls in the title, description and cover image, you pick the category readers would browse to find you, add tags, and publish. There is no subscriber minimum and no review queue, and your listing gets its own permanent page with a link back to your publication.",
+          "BlogHub is a free directory for newsletters and blogs. You paste your Substack URL, it pulls in the title, description and cover image, you pick the category readers would browse to find you, add tags, and publish. There is no subscriber minimum and no review queue, and your listing gets its own permanent, searchable page that sends readers on to your publication.",
           "Because listings are ranked by reader upvotes, BlogHub works best the same way Substack does: as a community. Browse your category, subscribe to publications you genuinely like, and upvote them. Writers who take part tend to be the ones whose own listings get seen, and you will find new people to recommend and to read along the way.",
         ],
         bullets: [
@@ -2232,7 +2232,7 @@ export const blogPosts: BlogPost[] = [
       {
         heading: "What a directory listing is actually worth",
         paragraphs: [
-          "A directory listing does two separate jobs, and writers usually only count the first one. The obvious job is discovery: a reader browses a category, sees your description, and subscribes. The less obvious job is that your listing is a permanent, indexable page pointing at your publication — which matters enormously when you're a new site with no backlinks and nothing telling search engines you exist.",
+          "A directory listing does two separate jobs, and writers usually only count the first one. The obvious job is discovery: a reader browses a category, sees your description, and subscribes. The less obvious job is that your listing is a permanent, indexable page pointing at your publication — which helps with search when you're a new site and nothing else tells search engines you exist.",
           "The second job is why directories are worth submitting to even when the immediate click-through is modest. A social post is gone in a day. A directory page gets crawled, stays up, and keeps sending the occasional reader for as long as it's live. For a publication with no link profile, those first few directory links are often the only ones you can get without asking anyone for a favour.",
         ],
       },
@@ -2270,7 +2270,7 @@ export const blogPosts: BlogPost[] = [
       {
         question: "Are newsletter directories worth submitting to?",
         answer:
-          "Yes, for two reasons: readers browsing a directory have already decided they want to subscribe to something new, which makes them a warmer audience than a social feed; and each listing is a permanent indexable page linking to your publication. For a new newsletter with no backlinks, directory links are often the only ones available without asking someone for a favour.",
+          "Yes, for two reasons: readers browsing a directory have already decided they want to subscribe to something new, which makes them a warmer audience than a social feed; and each listing is a permanent indexable page about your publication, which helps with search. For a new newsletter nobody has heard of yet, a directory page is often the first place it can be found by searching.",
       },
       {
         question: "How many newsletter directories should I submit to?",
@@ -3110,14 +3110,14 @@ export const blogPosts: BlogPost[] = [
     slug: "why-bloghub-is-the-best-blog-directory",
     title: "Why BlogHub Is the Best Free Blog and Newsletter Directory",
     description:
-      "Most blog directories are dead links behind a paywall. Here is what BlogHub does differently — free listings, real dofollow backlinks, a weekly email to every subscriber, and a ranked page for your subject.",
+      "Most blog directories are dead links behind a paywall. Here is what BlogHub does differently — free listings that help with search, a weekly email to every subscriber, and a ranked page for your subject.",
     category: "Distribution",
     publishedAt: "2026-08-20",
     readTime: "7 min read",
     heroEyebrow: "Directories",
     heroTitle: "Why BlogHub is the best free blog directory",
     heroDescription:
-      "Nearly every directory a writer is told to submit to fails in one of three ways: it charges, it strips the link, or nobody visits it. BlogHub was built by ruling out all three. Here is exactly what a listing gets you.",
+      "Nearly every directory a writer is told to submit to fails in one of three ways: it charges, nobody can find it in search, or nobody visits it. BlogHub was built by ruling out all three. Here is exactly what a listing gets you.",
     primaryKeyword: "free blog directory",
     keywordVariant: "paying for a directory listing",
     relatedPaths: [
@@ -3144,15 +3144,15 @@ export const blogPosts: BlogPost[] = [
         heading: "Free, in the way that actually matters",
         paragraphs: [
           "Listing a blog, newsletter, or Substack on BlogHub costs nothing. Not a trial, not a free tier that caps you at one post, not a listing that expires in thirty days unless you upgrade. You submit the publication and it is live.",
-          "There is exactly one paid thing on the site — an optional featured slot that puts a single publication site-wide for a week or a month — and it is entirely separate from being listed. Your listing, your profile page, your backlinks, your category ranking, and your inclusion in the weekly email all happen on the free path. The paid slot buys placement you could not otherwise get; it does not buy anything the free listing already gives you.",
+          "There is exactly one paid thing on the site — an optional featured slot that puts a single publication site-wide for a week or a month — and it is entirely separate from being listed. Your listing, your profile page, your search visibility, your category ranking, and your inclusion in the weekly email all happen on the free path. The paid slot buys placement you could not otherwise get; it does not buy anything the free listing already gives you.",
           "That distinction is worth being pedantic about, because most directories blur it deliberately. The free tier exists to make the paid tier look necessary. Here the free tier is the product.",
         ],
       },
       {
-        heading: "A real backlink — to your publication and to individual posts",
+        heading: "Help with search — for your publication and for individual posts",
         paragraphs: [
-          "Every publication on BlogHub gets its own indexable profile page, and the links on it are ordinary followed links. There is no nofollow attribute anywhere on the site. When you list a blog, you get a crawlable page pointing at your domain, and the posts you add each get their own followed link too.",
-          "For an established site this is a rounding error. For a publication in its first year it is often the difference between having a link profile and having none at all — and the first few links are the ones that are hardest to get, because nobody links to a site they have not heard of. That is the specific problem a directory is supposed to solve, and it can only solve it if the link is real.",
+          "Every publication on BlogHub gets its own indexable profile page with your title, description, and category, and the posts you add are listed on it too. That gives search engines a clear, crawlable page about what you write, and gives a searcher one more place to land before clicking through to you.",
+          "For an established site this is a rounding error. For a publication in its first year it can be the first page anywhere that describes what you do — and being findable is hardest at the start, because nobody searches for a site they have not heard of. That is the specific problem a directory is supposed to solve.",
           "The profile page is also structured for the thing that increasingly matters more than rankings: being quotable by an answer engine. A page that states plainly what your publication is about, who it is for, and how often it goes out is a page a model can actually cite when someone asks it for good writing on your subject.",
         ],
         ctaPath: "/dashboard",
@@ -3176,7 +3176,7 @@ export const blogPosts: BlogPost[] = [
         paragraphs: [
           "Most directories treat categories as a filter — a dropdown that narrows a list. BlogHub treats each subject as its own page: a standing, publicly crawlable ranking of the publications in that category, ordered by community score and updated daily. Tech, Design, Science, Business, Culture, Finance, Philosophy, History, Self Improvement, and the rest each have one.",
           "The reason this matters is that a category page ranks for the query a reader actually types. Nobody searches for a directory homepage; they search for good newsletters about a subject. A page whose entire job is answering that for one subject has a far better chance of being the result — and of being the source an AI answer pulls from — than a generic index of everything.",
-          "So a listing puts you in two places at once: on your own profile page, and on the standing page for your subject. The first is the backlink. The second is where the reader who does not know your name yet is going to find you.",
+          "So a listing puts you in two places at once: on your own profile page, and on the standing page for your subject. The first helps with search. The second is where the reader who does not know your name yet is going to find you.",
         ],
         ctaPath: "/submit-your-newsletter",
         ctaLabel: "Add your newsletter to a category",
@@ -3185,7 +3185,7 @@ export const blogPosts: BlogPost[] = [
         heading: "The honest limitations",
         paragraphs: [
           "BlogHub is young, and the subscriber list is a real list rather than a large one. If you are looking for a channel that will send ten thousand readers this week, this is not it, and any directory that tells you otherwise is lying to you about a channel that has never worked that way for anyone.",
-          "What a listing reliably gives you is a permanent followed link from an indexable page, a standing position on the ranked page for your subject, and a genuine chance of landing in a weekly email regardless of how many votes you start with. Those compound quietly. They are also, notably, the exact three things the eighty-directory lists promise and almost never deliver.",
+          "What a listing reliably gives you is a permanent indexable page that helps with search, a standing position on the ranked page for your subject, and a genuine chance of landing in a weekly email regardless of how many votes you start with. Those compound quietly. They are also, notably, the exact three things the eighty-directory lists promise and almost never deliver.",
           "Submit once, write a description that tells a browsing reader what they get and how often, and let it sit there working. It costs an afternoon at most, and unlike a social post, it does not disappear tomorrow.",
         ],
       },
@@ -3197,9 +3197,9 @@ export const blogPosts: BlogPost[] = [
           "Yes. Submitting a blog, newsletter, or Substack costs nothing, and the listing does not expire. The only paid option is an optional featured slot that puts one publication site-wide for a week or a month — it is separate from listing, and it does not unlock anything the free listing already includes.",
       },
       {
-        question: "Do I get a dofollow backlink from BlogHub?",
+        question: "Does a BlogHub listing help with search?",
         answer:
-          "Yes. Every publication gets an indexable profile page, and there is no nofollow attribute on the site — the link to your domain and the links to your individual posts are ordinary followed links.",
+          "It can. Every publication gets an indexable profile page describing what you write, plus a place on the ranked page for your subject, so people searching for your topic have more ways to find you.",
       },
       {
         question: "Do I need an existing audience to get anything out of it?",
@@ -3229,8 +3229,8 @@ export const blogPosts: BlogPost[] = [
         angle: "Lead with the hidden-gems digest — it inverts how ranked platforms work.",
       },
       videoAsset(
-        "Free blog directory with real backlinks",
-        "Walk through a listing on screen: profile page, followed link, category ranking, digest.",
+        "Free blog directory that helps with search",
+        "Walk through a listing on screen: profile page, category ranking, digest.",
       ),
     ],
   },
@@ -3264,15 +3264,15 @@ export const blogPosts: BlogPost[] = [
         ],
       },
       {
-        heading: "1. A publication directory — for the permanent link",
+        heading: "1. A publication directory — for help with search",
         paragraphs: [
-          "The closest modern equivalent to the old article directory is a directory of publications rather than of individual articles. You list the blog, newsletter, or Substack once, and it keeps working: an indexable profile page, a followed link to your domain, and a standing position on a ranked page for your subject.",
-          "This is the highest-leverage item on the list because it is the only one that is permanent and unattended. A community post is gone in a day and a republished article needs writing. A directory listing is submitted once and continues to be crawled, browsed, and linked for as long as it is up.",
-          "BlogHub is the one we build, so treat this as the disclosure it is — but the criteria are the ones to judge any directory by. Is listing free, is the outbound link followed rather than nofollowed, does a real reader ever browse the category page, and is there any route to distribution that does not require you to already be popular?",
+          "The closest modern equivalent to the old article directory is a directory of publications rather than of individual articles. You list the blog, newsletter, or Substack once, and it keeps working: an indexable profile page that helps with search, and a standing position on a ranked page for your subject.",
+          "This is the highest-leverage item on the list because it is the only one that is permanent and unattended. A community post is gone in a day and a republished article needs writing. A directory listing is submitted once and continues to be crawled and browsed for as long as it is up.",
+          "BlogHub is the one we build, so treat this as the disclosure it is — but the criteria are the ones to judge any directory by. Is listing free, does the listing page actually get indexed, does a real reader ever browse the category page, and is there any route to distribution that does not require you to already be popular?",
         ],
         bullets: [
           "Free to list, with no expiring listing or upgrade gate.",
-          "Followed links to your domain and to individual posts.",
+          "An indexable page for your publication and its individual posts.",
           "A ranked, crawlable page for your subject — not just a dropdown filter.",
           "A weekly email that includes low-vote publications, not only the top five.",
         ],
@@ -3331,7 +3331,7 @@ export const blogPosts: BlogPost[] = [
       {
         question: "Where can I submit an article for free?",
         answer:
-          "A publication directory such as BlogHub, the maintained newsletter directories if you send email, and republishing platforms like Medium and dev.to are all free. Between them they cover the permanent backlink, reader discovery, and borrowed distribution.",
+          "A publication directory such as BlogHub, the maintained newsletter directories if you send email, and republishing platforms like Medium and dev.to are all free. Between them they cover search visibility, reader discovery, and borrowed distribution.",
       },
       {
         question: "Will submitting my article to directories hurt my rankings?",

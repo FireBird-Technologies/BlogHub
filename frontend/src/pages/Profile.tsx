@@ -150,7 +150,7 @@ export default function Profile() {
                 <a
                   href={websiteHref}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="nofollow ugc noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-sm text-red-600 hover:text-red-700 mt-2"
                 >
                   <Globe size={14} />
