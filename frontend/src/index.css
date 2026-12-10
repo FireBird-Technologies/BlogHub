@@ -234,8 +234,9 @@
   }
 }
 
-/* Run-length slider on the Get Featured page. --fill is set inline to the thumb's
-   centre, so the red part of the track always ends under the thumb. */
+/* Run-length slider on the Get Featured page. The track, fill and stop marks are
+   drawn by the page behind the input, so the input's own track is transparent and
+   only its thumb shows. */
 .featured-range {
   -webkit-appearance: none;
   appearance: none;
@@ -251,7 +252,7 @@
 .featured-range::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 9999px;
-  background: linear-gradient(to right, #ef4444, #dc2626 var(--fill), #e5e7eb var(--fill));
+  background: transparent;
 }
 .featured-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -273,13 +274,7 @@
 }
 .featured-range::-moz-range-track {
   height: 6px;
-  border-radius: 9999px;
-  background: #e5e7eb;
-}
-.featured-range::-moz-range-progress {
-  height: 6px;
-  border-radius: 9999px;
-  background: linear-gradient(to right, #ef4444, #dc2626);
+  background: transparent;
 }
 .featured-range::-moz-range-thumb {
   width: 22px;

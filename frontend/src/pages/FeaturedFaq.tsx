@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Award, BarChart3, Mail, Star } from "lucide-react";
 import LegalPageLayout, { LegalSection } from "../components/legal/LegalPageLayout";
@@ -68,8 +68,18 @@ const PROPOSITION = [
   },
 ] as const;
 
+/** Whole-percent saving on the daily price against the 7-day run (0 when none). */
+function dailySaving(pkg: (typeof PACKAGES)[number]): number {
+  const base = PACKAGES[0].price / PACKAGES[0].durationDays;
+  return Math.round((1 - pkg.price / pkg.durationDays / base) * 100);
+}
+
 /** Thumb diameter of .featured-range, in px; keep in step with index.css. */
 const THUMB_PX = 22;
+
+/** The track starts and ends just past the first and last marks (half a 6px mark
+ *  beyond the thumb's centre), so nothing sticks out beyond the end stops. */
+const TRACK_INSET_PX = THUMB_PX / 2 - 3;
 
 /** Where stop `i` sits along the slider: the thumb's centre, which runs from half a
  *  thumb in from the left edge to half a thumb in from the right. */
@@ -135,20 +145,35 @@ function PricingContent() {
       <article className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-6 flex items-end justify-between gap-3">
           <div>
-            <span
-              key={pkg.label}
-              className="inline-block animate-word-in rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600 motion-reduce:animate-none"
-            >
-              {pkg.label}
-            </span>
+            <div key={pkg.label} className="flex animate-word-in items-center gap-2 motion-reduce:animate-none">
+              <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">
+                {pkg.label}
+              </span>
+              <span className="text-xs font-medium text-gray-500 tabular-nums">
+                ${(pkg.price / pkg.durationDays).toFixed(2)}/day
+              </span>
+            </div>
             <p key={pkg.durationDays} className="mt-2 animate-word-in text-xs text-gray-500 motion-reduce:animate-none">
               {estimatedClicksLabel(pkg.durationDays)} estimated clicks to your site*
             </p>
           </div>
-          <p className="text-4xl font-bold tracking-tight text-gray-900 tabular-nums">
-            <RollingNumber value={pkg.price} prefix="$" places={3} />
-            <span className="ml-1 text-sm font-medium text-gray-400">/ {pkg.durationDays} days</span>
-          </p>
+          <div className="text-right">
+            <p className="text-4xl font-bold tracking-tight text-gray-900 tabular-nums">
+              <RollingNumber value={pkg.price} prefix="$" places={3} />
+              <span className="ml-1 text-sm font-medium text-gray-400">/ {pkg.durationDays} days</span>
+            </p>
+            <p
+              key={pkg.durationDays}
+              className="mt-1 flex animate-word-in items-center justify-end gap-1.5 text-xs font-medium text-gray-500 tabular-nums motion-reduce:animate-none"
+            >
+              {dailySaving(pkg) > 0 && (
+                <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                  Save {dailySaving(pkg)}%
+                </span>
+              )}
+              ${(pkg.price / pkg.durationDays).toFixed(2)} per day
+            </p>
+          </div>
         </div>
 
         {/* Run-length slider. A native range input (keyboard and screen readers come
@@ -159,6 +184,31 @@ function PricingContent() {
             <span className="uppercase tracking-wide text-gray-400">Run length</span>
             <span className="text-gray-900">{pkg.durationDays} days</span>
           </div>
+          <div className="relative mt-3">
+            {/* Track, red fill and the three stop marks, drawn behind the input; the
+                input itself paints only its thumb. */}
+            <div
+              className="pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gray-200"
+              style={{ left: TRACK_INSET_PX, right: TRACK_INSET_PX }}
+            />
+            <div
+              className="pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gradient-to-r from-red-500 to-red-600"
+              style={{
+                left: TRACK_INSET_PX,
+                width: `calc(${THUMB_PX / 2 - TRACK_INSET_PX}px + ${pos / (PACKAGES.length - 1)} * (100% - ${THUMB_PX}px))`,
+              }}
+            />
+            {PACKAGES.map((p, i) => (
+              <span
+                key={p.durationDays}
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full
+                            transition-colors duration-200 ${
+                              i <= pos + 0.001 ? "bg-white/70" : "bg-gray-400/70"
+                            }`}
+                style={{ left: stopPosition(i) }}
+              />
+            ))}
           <input
             type="range"
             min={0}
@@ -167,10 +217,17 @@ function PricingContent() {
             value={pos}
             onChange={(e) => {
               stopGlide();
-              setPos(Number(e.target.value));
+              // Magnetic stops: near a mark, the thumb locks onto it.
+              const v = Number(e.target.value);
+              const nearest = Math.round(v);
+              setPos(Math.abs(v - nearest) < 0.15 ? nearest : v);
             }}
-            onPointerUp={settle}
+            onPointerDown={() => {
+              // Snap on release even when the pointer is let go off the slider.
+              window.addEventListener("pointerup", settle, { once: true });
+            }}
             onTouchEnd={settle}
+            onKeyUp={settle}
             onBlur={settle}
             onKeyDown={(e) => {
               const step =
@@ -189,9 +246,9 @@ function PricingContent() {
             }}
             aria-label="Run length"
             aria-valuetext={`${pkg.durationDays} days, $${pkg.price}`}
-            className="featured-range mt-3"
-            style={{ "--fill": stopPosition(pos) } as CSSProperties}
+            className="featured-range relative z-10"
           />
+          </div>
           <div className="relative mt-1.5 h-4">
             {PACKAGES.map((p, i) => (
               <button
