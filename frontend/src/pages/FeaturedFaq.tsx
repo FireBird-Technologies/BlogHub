@@ -491,7 +491,7 @@ export default function FeaturedFaq() {
           {section === "pricing" ? "Pricing" : "FAQs"}
         </h2>
         <Link to="/featured/previous" className={linkClass}>
-          View previous featured publications
+          Featured Previously
         </Link>
       </div>
 
