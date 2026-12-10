@@ -225,9 +225,8 @@ export default function HeroSection() {
         transition={{ duration: 0.55, delay: 0.16 }}
         className="text-lg text-gray-500 leading-relaxed max-w-2xl"
       >
-        BlogHub is a free directory where readers discover publications worth
-        subscribing to — it&apos;s Product Hunt for blogs, newsletters, and Substacks.
-        Submit yours in a minute and get real traffic and help with search, at no cost.
+        The free directory where readers discover publications worth subscribing to —
+        it&apos;s Product Hunt for blogs, newsletters, and Substacks.
       </motion.p>
 
       <motion.div

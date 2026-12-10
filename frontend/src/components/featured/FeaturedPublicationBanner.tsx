@@ -86,26 +86,23 @@ function CardBody({ pub }: { pub: CardContent }) {
   );
 }
 
-/** What the slot is pitched as, cycled through by <RotatingNoun />.
+/** What the slot is pitched as, cycled through in the open slot's heading.
  *
  * Deliberately wider than "publication": the slot is bought by people who don't think
  * of themselves as publishers, and naming their thing is what makes the offer land.
  */
 const FEATURE_NOUNS = ["business", "Substack", "services"] as const;
 
-/** The longest noun sets the width, so the line never reflows mid-rotation. */
-const WIDEST_NOUN = FEATURE_NOUNS.reduce((a, b) => (b.length > a.length ? b : a));
+/** What each noun's owner wants more of, rotated in step with FEATURE_NOUNS in the
+ *  description ("business" → "customers", and so on). */
+const FEATURE_GAINS = ["customers", "subscribers", "clients"] as const;
 
 const ROTATE_MS = 2400;
 
-/** Cycles through FEATURE_NOUNS in place.
- *
- * Grid-stacked over an invisible sizer set to the widest noun, so every word renders
- * in the same cell and the surrounding text stays put. Purely decorative — the real
- * heading text is on the h3's aria-label, since a word that changes every couple of
- * seconds is noise to a screen reader.
- */
-function RotatingNoun() {
+/** Index into FEATURE_NOUNS/FEATURE_GAINS that advances every couple of seconds (held
+ *  at 0 when the visitor prefers reduced motion). One clock for both rotations, so the
+ *  heading and the description always change together. */
+function useRotationIndex() {
   const [index, setIndex] = useState(0);
   const reduced = usePrefersReducedMotion();
 
@@ -115,17 +112,38 @@ function RotatingNoun() {
     return () => clearInterval(id);
   }, [reduced]);
 
+  return index;
+}
+
+/** Shows `words[index]` in place.
+ *
+ * By default it's grid-stacked over an invisible sizer set to the widest word, so the
+ * surrounding text stays put. With `fit`, the cell is sized to the current word
+ * instead, so text right after it (a colon, say) sits snug against a short word rather
+ * than after a gap. Purely decorative: callers give screen readers the full text, since
+ * a word that changes every couple of seconds is noise to a screen reader.
+ */
+function RotatingWord({
+  words,
+  index,
+  fit = false,
+}: {
+  words: readonly string[];
+  index: number;
+  fit?: boolean;
+}) {
+  const widest = words.reduce((a, b) => (b.length > a.length ? b : a));
   return (
     <span className="relative inline-grid overflow-hidden align-bottom">
       <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
-        {WIDEST_NOUN}
+        {fit ? words[index] : widest}
       </span>
       <span
         // Remounts on every change so the entry animation re-fires.
         key={index}
         className="col-start-1 row-start-1 text-left text-amber-700 animate-word-in motion-reduce:animate-none"
       >
-        {FEATURE_NOUNS[index]}
+        {words[index]}
       </span>
     </span>
   );
@@ -138,6 +156,7 @@ function RotatingNoun() {
  * delivers. What's left is the offer, which we can stand behind.
  */
 function OpenSlotBody() {
+  const index = useRotationIndex();
   return (
     <div className="flex gap-3 mt-2">
       <div
@@ -158,16 +177,22 @@ function OpenSlotBody() {
           aria-label={`Feature your ${FEATURE_NOUNS.join(", ")} here`}
         >
           <span aria-hidden="true">
-            Feature your <RotatingNoun /> here
+            Feature your <RotatingWord words={FEATURE_NOUNS} index={index} /> here
           </span>
         </h3>
         <p className="text-xs sm:text-sm text-gray-600 leading-snug">
-          The only featured listing at the top of the home page and dashboard, plus an
-          announcement email to {LEGAL.siteName} subscribers.
+          <span className="sr-only">
+            Get more {FEATURE_GAINS.join(", ")}: top placement where ~15,000 visitors land each
+            month, an email to every {LEGAL.siteName} user, and a permanent spot on Previous
+            Featured.
+          </span>
+          <span aria-hidden="true">
+            Get more <RotatingWord words={FEATURE_GAINS} index={index} fit />: top placement where
+            ~15,000 visitors land each month, an email to every {LEGAL.siteName} user, and a
+            permanent spot on Previous Featured.
+          </span>
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-auto pt-0.5">
-          <span className="text-[11px] font-semibold text-amber-700">From $60 for 7 days</span>
-          <span className="text-gray-300">|</span>
           <RotatingOutcome className="text-[11px] font-medium text-gray-400" />
         </div>
       </div>
