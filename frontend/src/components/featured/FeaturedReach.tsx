@@ -7,55 +7,22 @@ import {
   estimatedClicksLabel,
 } from "../../lib/featuredCheckout";
 
-/** What the slot actually reaches — the first thing a buyer wants to know, so it
- *  appears both on the Get Featured page and inside the booking modal.
+/** What the slot actually reaches — the first thing a buyer wants to know, shown on
+ *  the Get Featured page.
  *
  * Kept in one place because it is a set of factual claims about the site: two copies
  * would eventually disagree about the numbers, and the wrong one would be the one a
  * buyer read before paying.
  */
 interface FeaturedReachProps {
-  /** `page` is the full panel on the Get Featured page; `compact` is the slim strip
-   *  that fits inside the booking modal. */
-  variant?: "page" | "compact";
   /** When set, the click figure is the estimate for a run of this length instead of
    *  the flat weekly number — so the panel answers "what do I get for *this* run?". */
   durationDays?: number;
 }
 
-export default function FeaturedReach({ variant = "page", durationDays }: FeaturedReachProps) {
-  // The outcome tile cycles 15,000 visitors → 3,000 email sends → ~300 clicks → ~20 new customers → ~50 new subs.
+export default function FeaturedReach({ durationDays }: FeaturedReachProps) {
+  // The outcome tile cycles 15,000 visitors → 3,000 email sends.
   const outcome = FEATURE_OUTCOMES[useOutcomeIndex()];
-  // Inside the booking modal the buyer has already decided and is picking dates, so
-  // this is a single slim strip: three numbers and the estimate caveat, nothing else.
-  if (variant === "compact") {
-    const tiles = [
-      {
-        value: durationDays ? estimatedClicksLabel(durationDays) : "50–80",
-        label: durationDays ? `avg. clicks / ${durationDays} days*` : "avg. clicks / week*",
-      },
-      { value: outcome.value, label: outcome.label, rotating: true },
-      { value: "70% US", label: "+20% other developed" },
-    ];
-    return (
-      <section className="rounded-xl border border-red-100 bg-red-50/50 px-3 py-2">
-        <div className="grid grid-cols-3 divide-x divide-red-100 text-center">
-          {tiles.map(({ value, label, rotating }, i) => (
-            <div key={i} className="px-1" aria-label={rotating ? FEATURE_OUTCOMES_TEXT : undefined}>
-              <div key={rotating ? label : undefined} className={rotating ? "animate-word-in motion-reduce:animate-none" : undefined}>
-                <p className="text-sm font-bold tracking-tight text-gray-900">{value}</p>
-                <p className="text-[10px] leading-tight text-gray-500">{label}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-1.5 text-center text-[10px] text-gray-500">
-          *{ESTIMATE_DISCLAIMER.slice(1, -1)}.
-        </p>
-      </section>
-    );
-  }
-
   const stats = durationDays
     ? [
         {

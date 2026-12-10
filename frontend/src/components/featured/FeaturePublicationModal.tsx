@@ -8,7 +8,6 @@ import CustomDropdown from "../ui/CustomDropdown";
 import ImageUploadButton from "../ui/ImageUploadButton";
 import AdjustImageModal, { ImageThumbWithAdjust } from "../ui/AdjustImageModal";
 import FeatureCalendar from "./FeatureCalendar";
-import FeaturedReach from "./FeaturedReach";
 import FeaturedTermsChecklist from "./FeaturedTermsChecklist";
 import CropImage from "../ui/CropImage";
 import { useScrape } from "../../hooks/useScrape";
@@ -338,8 +337,6 @@ export default function FeaturePublicationModal({
 
         {availability.data && step === "dates" && (
           <>
-            <FeaturedReach variant="compact" durationDays={duration} />
-
             <p className="text-sm text-gray-500">
               Pick a duration and start date. Your publication will be the only featured post on
               BlogHub during that run. Greyed-out days are already booked.

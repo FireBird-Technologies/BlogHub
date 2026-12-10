@@ -7,9 +7,6 @@ import { useEffect, useState } from "react";
 export const FEATURE_OUTCOMES = [
   { value: "15,000", label: "visitors" },
   { value: "3,000", label: "email sends" },
-  { value: "~300", label: "clicks" },
-  { value: "~20", label: "new customers" },
-  { value: "~50", label: "new subs" },
 ] as const;
 
 /** Read by screen readers instead of the rotating text. */
@@ -44,7 +41,7 @@ export function useOutcomeIndex() {
   return index;
 }
 
-/** Inline "15,000 visitors" → "3,000 email sends" → "~300 clicks" → "~20 new customers" → "~50 new subs".
+/** Inline "15,000 visitors" → "3,000 email sends".
  *
  * Grid-stacked over an invisible sizer holding the widest entry, so surrounding text
  * never reflows mid-rotation.
