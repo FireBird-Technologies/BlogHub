@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
  * One list, so the banner and the reach panels never disagree about the numbers.
  */
 export const FEATURE_OUTCOMES = [
-  { value: "15,000", label: "visitors" },
-  { value: "3,000", label: "email sends" },
+  { value: "~15,000", label: "visitors" },
+  { value: "~3,000", label: "email sends" },
 ] as const;
 
 /** Read by screen readers instead of the rotating text. */
@@ -41,7 +41,7 @@ export function useOutcomeIndex() {
   return index;
 }
 
-/** Inline "15,000 visitors" → "3,000 email sends".
+/** Inline "~15,000 visitors" → "~3,000 email sends".
  *
  * Grid-stacked over an invisible sizer holding the widest entry, so surrounding text
  * never reflows mid-rotation.
