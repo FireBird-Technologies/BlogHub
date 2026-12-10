@@ -1,9 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BarChart3, Check, Globe, Mail, MousePointerClick, Star } from "lucide-react";
+import { ArrowRight, Award, BarChart3, Mail, Star } from "lucide-react";
 import LegalPageLayout, { LegalSection } from "../components/legal/LegalPageLayout";
-import Button from "../components/ui/Button";
-import FeaturedReach from "../components/featured/FeaturedReach";
 import { useAuth } from "../context/AuthContext";
 import {
   type FeatureDuration,
@@ -14,6 +12,7 @@ import {
   featureDashboardPath,
 } from "../lib/featuredCheckout";
 import { LEGAL } from "../constants/legal";
+import RollingNumber from "../components/ui/RollingNumber";
 
 type Section = "pricing" | "faqs";
 
@@ -39,66 +38,83 @@ function SectionLinks({
   );
 }
 
+/** The three runs, in slider order. The slider opens on the 30-day run. */
 const PACKAGES = [
+  { durationDays: 7 as FeatureDuration, price: 60, label: "Launch week" },
+  { durationDays: 14 as FeatureDuration, price: 120, label: "Campaign" },
+  { durationDays: 30 as FeatureDuration, price: 200, label: "Best value" },
+] as const;
+
+const PROPOSITION = [
   {
-    durationDays: 7 as FeatureDuration,
-    name: "7 days",
-    price: "$60",
-    label: "Launch week",
-    description: "A focused run for a new post, product update, or announcement.",
-    advantages: [
-      "Top placement on the home page and dashboard",
-      "No competing publication in the featured slot",
-      "Featured card stays live for one full week",
-      "Announcement email drafted for your approval",
-      "You choose when the email is sent",
-      "Clicks and unique impressions in your analytics",
-      "“Featured on BlogHub” badge to embed on your site",
-      "UTM-tagged outbound links during the run",
-      "Good fit for launches, new posts, and short campaigns",
-    ],
+    icon: Star,
+    title: "Premium placement on the landing page",
+    body: "Your publication sits at the top of the home page and dashboard, where ~15,000 visitors come every month. It's the only featured listing during your run.",
   },
   {
-    durationDays: 14 as FeatureDuration,
-    name: "14 days",
-    price: "$120",
-    label: "Campaign",
-    description: "More time for readers to see the feature across multiple visits.",
-    advantages: [
-      "Prominent placement in main discovery pages",
-      "Your publication is the only featured listing",
-      "Two full weeks in the featured card",
-      "Editable subscriber announcement email included",
-      "You choose the email send time",
-      "UTM-tagged traffic for your own analytics",
-      "“Featured on BlogHub” badge to embed on your site",
-      "More time to catch repeat dashboard visitors",
-      "Better runway for newsletter and social promotion",
-    ],
+    icon: Mail,
+    title: "An email to every BlogHub user",
+    body: "Tell our users what you do in your own words. We draft it, you edit it and pick the send time before paying, and our team reviews it before it goes out.",
   },
   {
-    durationDays: 30 as FeatureDuration,
-    name: "30 days",
-    price: "$200",
-    label: "Best value",
-    description: "The longest run, best for ongoing launches or evergreen pages.",
-    advantages: [
-      "Month-long visibility on home and dashboard",
-      "Exclusive ownership of the featured position",
-      "Best daily price of the three packages",
-      "Editable subscriber announcement email included",
-      "You choose the email send time",
-      "Run-level clicks and unique impression tracking",
-      "“Featured on BlogHub” badge to embed on your site",
-      "Best fit for evergreen pages and ongoing launches",
-      "Longer visibility window across visitor habits",
-    ],
+    icon: Award,
+    title: "A permanent spot on Previous Featured",
+    body: "Once your run ends you stay listed on the previous featured page, a lasting trust signal for anyone checking you out.",
+  },
+  {
+    icon: BarChart3,
+    title: "Run-level analytics",
+    body: "Clicks and unique impressions on your profile, plus UTM-tagged links for your own analytics.",
   },
 ] as const;
+
+/** Thumb diameter of .featured-range, in px; keep in step with index.css. */
+const THUMB_PX = 22;
+
+/** Where stop `i` sits along the slider: the thumb's centre, which runs from half a
+ *  thumb in from the left edge to half a thumb in from the right. */
+function stopPosition(i: number): string {
+  const t = i / (PACKAGES.length - 1);
+  return `calc(${THUMB_PX / 2}px + ${t} * (100% - ${THUMB_PX}px))`;
+}
 
 function PricingContent() {
   const navigate = useNavigate();
   const { user, openLoginModal } = useAuth();
+  // `pos` is the thumb's continuous position (0 = 7 days … 2 = 30 days). Dragging moves
+  // it freely; letting go, clicking a label or pressing an arrow glides it onto the
+  // nearest stop with a small overshoot. The run on offer is whichever stop is nearest.
+  const [pos, setPos] = useState(PACKAGES.length - 1);
+  const index = Math.round(pos);
+  const pkg = PACKAGES[index];
+  const posRef = useRef(pos);
+  posRef.current = pos;
+  const frame = useRef<number | null>(null);
+
+  const stopGlide = () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+  };
+  useEffect(() => stopGlide, []);
+
+  const glideTo = (target: number) => {
+    stopGlide();
+    const from = posRef.current;
+    if (Math.abs(from - target) < 0.001) return setPos(target);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return setPos(target);
+    const start = performance.now();
+    const duration = 420;
+    // easeOutBack: runs a touch past the stop, then settles on it.
+    const ease = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+    const tick = (now: number) => {
+      const t = Math.min((now - start) / duration, 1);
+      const max = PACKAGES.length - 1;
+      setPos(Math.min(Math.max(from + (target - from) * ease(t), 0), max));
+      frame.current = t < 1 ? requestAnimationFrame(tick) : null;
+    };
+    frame.current = requestAnimationFrame(tick);
+  };
+  const settle = () => glideTo(Math.round(posRef.current));
 
   const startPackage = (durationDays: FeatureDuration) => {
     const path = featureDashboardPath(durationDays);
@@ -115,117 +131,121 @@ function PricingContent() {
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <section>
-        <div className="grid gap-4 md:grid-cols-3">
-          {PACKAGES.map((pkg) => (
-            <article
-              key={pkg.name}
-              className="flex flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+    <div className="flex flex-col gap-6">
+      <article className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-6 flex items-end justify-between gap-3">
+          <div>
+            <span
+              key={pkg.label}
+              className="inline-block animate-word-in rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600 motion-reduce:animate-none"
             >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-gray-900">{pkg.name}</h3>
-                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">
-                  {pkg.label}
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-bold tracking-tight text-gray-900">{pkg.price}</p>
-              <p className="mt-2 min-h-[48px] text-sm text-gray-500">{pkg.description}</p>
+              {pkg.label}
+            </span>
+            <p key={pkg.durationDays} className="mt-2 animate-word-in text-xs text-gray-500 motion-reduce:animate-none">
+              {estimatedClicksLabel(pkg.durationDays)} estimated clicks to your site*
+            </p>
+          </div>
+          <p className="text-4xl font-bold tracking-tight text-gray-900 tabular-nums">
+            <RollingNumber value={pkg.price} prefix="$" places={3} />
+            <span className="ml-1 text-sm font-medium text-gray-400">/ {pkg.durationDays} days</span>
+          </p>
+        </div>
 
-              {/* Per-package, because "50–80 clicks a week" means something different
-                  for a 7-day run than for a 30-day one. */}
-              <div className="mt-3 rounded-xl border border-red-100 bg-red-50/60 p-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-red-700">
-                  Estimated reach
-                </p>
-                <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-gray-900">
-                  <MousePointerClick size={14} className="flex-shrink-0 text-red-600" />
-                  {estimatedClicksLabel(pkg.durationDays)} clicks to your site
-                </p>
-                <p className="mt-0.5 text-[11px] font-medium text-gray-600">{ESTIMATE_DISCLAIMER}</p>
-                <p className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-500">
-                  <Globe size={12} className="flex-shrink-0 text-gray-400" />
-                  70% US, 20% other developed countries
-                </p>
-              </div>
-
-              <ul className="mt-4 flex flex-col gap-2 border-t border-gray-100 pt-4">
-                {pkg.advantages.map((advantage) => (
-                  <li key={advantage} className="flex gap-2 text-sm text-gray-600">
-                    <Check size={15} className="mt-0.5 flex-shrink-0 text-red-600" />
-                    <span>{advantage}</span>
-                  </li>
-                ))}
-              </ul>
-              <Button
-                variant="primary"
-                size="sm"
-                className="mt-4 w-full justify-center"
-                onClick={() => startPackage(pkg.durationDays)}
+        {/* Run-length slider. A native range input (keyboard and screen readers come
+            free), restyled in index.css as .featured-range. The stop labels sit under the
+            thumb's centre, which is inset by half the thumb's width at each end. */}
+        <div>
+          <div className="flex items-center justify-between text-xs font-medium">
+            <span className="uppercase tracking-wide text-gray-400">Run length</span>
+            <span className="text-gray-900">{pkg.durationDays} days</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={PACKAGES.length - 1}
+            step={0.001}
+            value={pos}
+            onChange={(e) => {
+              stopGlide();
+              setPos(Number(e.target.value));
+            }}
+            onPointerUp={settle}
+            onTouchEnd={settle}
+            onBlur={settle}
+            onKeyDown={(e) => {
+              const step =
+                e.key === "ArrowRight" || e.key === "ArrowUp"
+                  ? 1
+                  : e.key === "ArrowLeft" || e.key === "ArrowDown"
+                    ? -1
+                    : e.key === "Home"
+                      ? -PACKAGES.length
+                      : e.key === "End"
+                        ? PACKAGES.length
+                        : 0;
+              if (!step) return;
+              e.preventDefault();
+              glideTo(Math.min(Math.max(index + step, 0), PACKAGES.length - 1));
+            }}
+            aria-label="Run length"
+            aria-valuetext={`${pkg.durationDays} days, $${pkg.price}`}
+            className="featured-range mt-3"
+            style={{ "--fill": stopPosition(pos) } as CSSProperties}
+          />
+          <div className="relative mt-1.5 h-4">
+            {PACKAGES.map((p, i) => (
+              <button
+                key={p.durationDays}
+                type="button"
+                tabIndex={-1}
+                onClick={() => glideTo(i)}
+                className={`absolute -translate-x-1/2 whitespace-nowrap text-[11px] font-medium transition-colors ${
+                  i === index ? "text-red-600" : "text-gray-400 hover:text-gray-600"
+                }`}
+                style={{ left: stopPosition(i) }}
               >
-                Get started
-              </Button>
-            </article>
+                {p.durationDays}d
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <ul className="mt-6 flex flex-col gap-4 border-t border-gray-100 pt-5">
+          {PROPOSITION.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="flex gap-3">
+              <Icon size={18} className="mt-0.5 flex-shrink-0 text-red-600" />
+              <div>
+                <p className="text-sm font-semibold text-gray-900">{title}</p>
+                <p className="mt-0.5 text-sm text-gray-600">{body}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
 
-        <p className="mt-3 text-xs text-gray-500">
-          You&apos;re buying the featured slot for the dates you pick, plus the announcement email.
-          Click ranges are estimates only, not guaranteed. What your listing earns depends on your
-          title, description and cover image, and{" "}
-          <strong className="font-semibold text-gray-700">
-            we don&apos;t refund runs that get fewer clicks than estimated
-          </strong>
-          . See the{" "}
-          <Link to={FEATURED_REFUND_POLICY_PATH} className="text-red-600 underline hover:text-red-700">
-            refund policy
-          </Link>
-          .
-        </p>
-      </section>
+        <button
+          type="button"
+          onClick={() => startPackage(pkg.durationDays)}
+          className="group mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-red-600
+                     text-sm font-semibold text-white
+                     transition-colors duration-200 hover:bg-red-700
+                     active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+        >
+          Get featured
+          <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+        </button>
+      </article>
 
-      <Link
-        to="/featured/previous"
-        className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4
-                   text-sm font-semibold text-gray-900 hover:border-amber-300 transition-colors"
-      >
-        <span className="flex items-center gap-2">
-          <Star size={16} className="text-amber-500" fill="currentColor" />
-          View previous featured publications
-        </span>
-        <span className="text-xs font-medium text-gray-500">See who&apos;s been featured →</span>
-      </Link>
-
-      <FeaturedReach />
-
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-            <Mail size={16} className="text-red-600" />
-            Marketing email included
-          </div>
-          <p className="mt-2 text-sm text-gray-600">
-            We draft a subscriber email announcement during checkout. You edit the subject, body,
-            button text, and send time before paying, and completing payment locks in your
-            version. Our team then reviews it alongside your booking before it sends: your
-            approval sets the copy, ours clears it to go out.
-          </p>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-            <BarChart3 size={16} className="text-red-600" />
-            Run-level analytics
-          </div>
-          <p className="mt-2 text-sm text-gray-600">
-            Your profile shows clicks and unique impressions for each featured run. Outbound links
-            are also tagged with BlogHub featured UTM parameters for your own analytics.
-          </p>
-        </div>
-      </section>
-
-      <p className="text-sm text-gray-500">
-        One payment, no subscription, no auto-renewal. Payment is handled by Stripe, and you can
-        enter a promotion code on the Stripe checkout page.
+      <p className="text-xs text-gray-500">
+        *{ESTIMATE_DISCLAIMER.slice(1, -1)}, not guaranteed. One payment, no subscription, no
+        auto-renewal; promotion codes go on the Stripe checkout page. Keep in mind our{" "}
+        <Link to="/terms" className="text-red-600 underline hover:text-red-700">
+          Terms of Service
+        </Link>{" "}
+        and{" "}
+        <Link to={FEATURED_REFUND_POLICY_PATH} className="text-red-600 underline hover:text-red-700">
+          refund policy
+        </Link>
+        .
       </p>
     </div>
   );
@@ -247,8 +267,8 @@ function FaqContent() {
 
       <LegalSection title="How much traffic does it get?">
         <p>
-          Based on past features, a featured run has brought around 300 clicks, 20 new customers
-          or 50 new subscribers, at roughly 50 to 80 clicks to its site per week {ESTIMATE_DISCLAIMER}.
+          Around 15,000 people visit {LEGAL.siteName} every month. Based on past features, a
+          featured run brings roughly 50 to 80 clicks to its site per week {ESTIMATE_DISCLAIMER}.
         </p>
         <p>
           Our traffic is roughly 70% US and another 20% from other developed countries, so

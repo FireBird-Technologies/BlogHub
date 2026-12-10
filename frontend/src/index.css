@@ -233,3 +233,66 @@
     height: 11px;
   }
 }
+
+/* Run-length slider on the Get Featured page. --fill is set inline to the thumb's
+   centre, so the red part of the track always ends under the thumb. */
+.featured-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.featured-range:focus {
+  outline: none;
+}
+.featured-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #ef4444, #dc2626 var(--fill), #e5e7eb var(--fill));
+}
+.featured-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 6px #dc2626;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.featured-range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.featured-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: inset 0 0 0 7px #b91c1c;
+}
+.featured-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #e5e7eb;
+}
+.featured-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #ef4444, #dc2626);
+}
+.featured-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 6px #dc2626;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.featured-range:active::-moz-range-thumb {
+  transform: scale(1.12);
+}
+.featured-range:focus-visible::-moz-range-thumb {
+  box-shadow: inset 0 0 0 7px #b91c1c;
+}
