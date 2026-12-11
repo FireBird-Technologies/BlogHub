@@ -12,7 +12,7 @@ export const FEATURE_OUTCOMES = [
 /** Read by screen readers instead of the rotating text. */
 export const FEATURE_OUTCOMES_TEXT = FEATURE_OUTCOMES.map((o) => `${o.value} ${o.label}`).join(", ");
 
-const ROTATE_MS = 2400;
+const ROTATE_MS = 4800;
 
 export function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(

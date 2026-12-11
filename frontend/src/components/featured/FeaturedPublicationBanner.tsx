@@ -97,7 +97,7 @@ const FEATURE_NOUNS = ["business", "Substack", "services"] as const;
  *  description ("business" → "customers", and so on). */
 const FEATURE_GAINS = ["customers", "subscribers", "clients"] as const;
 
-const ROTATE_MS = 2400;
+const ROTATE_MS = 4800;
 
 /** Index into FEATURE_NOUNS/FEATURE_GAINS that advances every couple of seconds (held
  *  at 0 when the visitor prefers reduced motion). One clock for both rotations, so the
