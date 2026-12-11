@@ -16,7 +16,7 @@ export default function PreviousFeatured() {
 
   useDocumentMeta({
     title: "Previously featured publications — BlogHub",
-    description: "Every publication that has been featured on BlogHub, with the upvotes each one received.",
+    description: "Every publication that has been featured on BlogHub.",
     canonicalUrl: `${window.location.origin}/featured/previous`,
     type: "website",
   });
@@ -30,7 +30,7 @@ export default function PreviousFeatured() {
           className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors mb-4"
         >
           <ArrowLeft size={15} />
-          Pricing
+          Get featured
         </Link>
 
         <div className="flex flex-wrap items-end justify-between gap-3 mb-6 sm:mb-8">

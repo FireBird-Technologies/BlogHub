@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowBigUp, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import type { PastFeature } from "../../types/models";
 import { publicationPath } from "../../lib/publicationUrl";
 import { formatCategoryDisplay } from "../../constants/categories";
@@ -35,7 +35,7 @@ export default function PastFeaturedList({
         const pub = f.publication;
         const byline = pub.author?.tag ? `@${pub.author.tag}` : pub.author?.name?.split(/\s+/)[0] ?? "Reader";
         // Same anatomy as the dashboard's PublicationRow: thumbnail · meta/title/description/
-        // byline · its upvote count.
+        // byline.
         const row = (
           <>
             <div className="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-gray-100 overflow-hidden border border-gray-100">
@@ -81,14 +81,6 @@ export default function PastFeaturedList({
                     size={20}
                   />
                   <span className="font-medium text-gray-600 truncate">{byline}</span>
-                </span>
-                <span className="text-gray-300" aria-hidden>
-                  |
-                </span>
-                <span className="inline-flex items-center gap-1" title="Upvotes">
-                  <ArrowBigUp size={15} className="shrink-0 text-gray-400" />
-                  <span className="font-semibold text-gray-900">{pub.upvote_count ?? 0}</span>
-                  <span>upvote{pub.upvote_count === 1 ? "" : "s"}</span>
                 </span>
               </div>
             </div>

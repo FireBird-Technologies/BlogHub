@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { TriangleAlert, Plus, Trash2, ShieldCheck } from "lucide-react";
+import { TriangleAlert, Plus, Trash2, ShieldCheck, Check, X } from "lucide-react";
 import { isAxiosError } from "axios";
 import Modal from "../ui/Modal";
 import Button from "../ui/Button";
@@ -296,7 +296,54 @@ export default function SubmitModal({ isOpen, onClose, initialUrl }: SubmitModal
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={title} maxWidth={phase === "verified-conflict" ? "max-w-sm" : "max-w-2xl"}>
       <div className="flex flex-col gap-5">
-        {phase === "url" && <UrlPhase onScraped={handleScraped} initialUrl={initialUrl} />}
+        {phase === "url" && (
+          <>
+            <UrlPhase onScraped={handleScraped} initialUrl={initialUrl} />
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm">
+              <p className="font-medium text-gray-800">
+                The site's main purpose must be a blog, newsletter, or publication.
+              </p>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <p className="flex items-center gap-1.5 font-medium text-green-700">
+                    <Check size={14} /> Allowed
+                  </p>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-5 text-gray-600">
+                    <li>Blogs (personal, company, or niche)</li>
+                    <li>Newsletters (Substack, Beehiiv, Ghost, etc.)</li>
+                    <li>Online magazines and publications</li>
+                    <li>Independent news and editorial sites</li>
+                  </ul>
+                </div>
+                <div>
+                  <p className="flex items-center gap-1.5 font-medium text-red-700">
+                    <X size={14} /> Not allowed
+                  </p>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-5 text-gray-600">
+                    <li>SaaS products and apps</li>
+                    <li>E-commerce stores</li>
+                    <li>Games</li>
+                    <li>Agency, service, or landing pages</li>
+                  </ul>
+                </div>
+              </div>
+              <p className="mt-3 text-gray-600">
+                Not a publication? You can still reach BlogHub readers by{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleClose();
+                    navigate("/featured-faq");
+                  }}
+                  className="font-medium text-red-600 underline underline-offset-2 hover:text-red-700"
+                >
+                  featuring your site
+                </button>
+                .
+              </p>
+            </div>
+          </>
+        )}
 
         {phase === "details" && draft && (
           <>
