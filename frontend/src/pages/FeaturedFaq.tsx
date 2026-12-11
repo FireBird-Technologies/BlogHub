@@ -54,7 +54,7 @@ const PROPOSITION = [
   {
     icon: Mail,
     title: "An email to every BlogHub user",
-    body: "Tell our users what you do in your own words. We draft it, you edit it and pick the send time before paying, and our team reviews it before it goes out.",
+    body: "Tell our users what you do in your own words. You write it with a custom call to action and pick the send time before paying, and our team approves it before it goes out.",
   },
   {
     icon: Award,
@@ -391,9 +391,10 @@ function FaqContent() {
 
       <LegalSection title="The announcement email">
         <p>
-          The booking flow has an email announcement step before you pay. We draft a short email about
-          your publication for {LEGAL.siteName} subscribers. You can rewrite the subject, message,
-          and button text, and choose when it should send — any day within your featured run.
+          The booking flow has an email announcement step before you pay. You write a short email about
+          your publication for {LEGAL.siteName} subscribers — the subject, the message, and a
+          custom call-to-action button — and choose when it should send, any day within your featured run. Our team
+          approves it before it goes out.
         </p>
         <p>
           When you complete payment, that version is saved and finalised from your side. You can
