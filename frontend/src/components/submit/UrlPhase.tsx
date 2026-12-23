@@ -43,7 +43,12 @@ export default function UrlPhase({
 
     const canonicalUrl = normalizeUrl(scrapeUrl);
     if (!canonicalUrl) {
-      setError("Could not determine a valid URL from that.");
+      const host = new URL(scrapeUrl).hostname.toLowerCase().replace(/^www\./, "");
+      setError(
+        host === "substack.com"
+          ? "Use your Substack profile (substack.com/@yourname) or publication URL (yourname.substack.com)."
+          : "Could not determine a valid URL from that.",
+      );
       return;
     }
 

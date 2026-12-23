@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 #   medium.com/the-pub/post        -> medium.com/the-pub
 #   <sub>.medium.com/post          -> <sub>.medium.com   (subdomain is the publication)
 #   substack.com/@handle/note/x    -> substack.com/@handle (profile is the publication)
+#   substack.com/<anything else>   -> rejected (""), not a publication
 #   linkedin.com/<anything>        -> full URL kept as-is (posts are deep-linked)
 
 
@@ -28,8 +29,12 @@ def _platform_canonical(host: str, scheme: str, path: str, query: str = "") -> s
     # domain; keep the handle so each profile is its own listing. Handles are
     # case-insensitive, so lowercase them for a stable dedup key. Publications on
     # <sub>.substack.com are already distinct by host and need no rule.
-    if host == "substack.com" and segments and segments[0].startswith("@") and len(segments[0]) > 1:
-        return f"{scheme}://{host}/{segments[0].lower()}"
+    # Any other substack.com page (home, inbox, a /p/ post, the bare domain) is
+    # Substack itself, not a writer's publication, so reject it ("" = invalid).
+    if host == "substack.com":
+        if segments and segments[0].startswith("@") and len(segments[0]) > 1:
+            return f"{scheme}://{host}/{segments[0].lower()}"
+        return ""
 
     # LinkedIn posts are deep-linked; keep the full URL (path + query) so distinct
     # posts stay distinct. Strip only a trailing slash for a stable dedup key.

@@ -9,6 +9,7 @@
  *   medium.com/the-pub/post        -> medium.com/the-pub
  *   <sub>.medium.com/post          -> <sub>.medium.com   (subdomain is the publication)
  *   substack.com/@handle/note/x    -> substack.com/@handle (profile is the publication)
+ *   substack.com/<anything else>   -> rejected (""), not a publication
  *   linkedin.com/<anything>        -> full URL kept as-is (posts are deep-linked)
  */
 function platformCanonical(
@@ -32,8 +33,13 @@ function platformCanonical(
   // domain; keep the handle so each profile is its own listing. Handles are
   // case-insensitive, so lowercase them for a stable dedup key. Publications on
   // <sub>.substack.com are already distinct by host and need no rule.
-  if (host === "substack.com" && segments.length && segments[0].startsWith("@") && segments[0].length > 1) {
-    return `${scheme}://${host}/${segments[0].toLowerCase()}`;
+  // Any other substack.com page (home, inbox, a /p/ post, the bare domain) is
+  // Substack itself, not a writer's publication, so reject it ("" = invalid).
+  if (host === "substack.com") {
+    if (segments.length && segments[0].startsWith("@") && segments[0].length > 1) {
+      return `${scheme}://${host}/${segments[0].toLowerCase()}`;
+    }
+    return "";
   }
 
   // LinkedIn posts are deep-linked; keep the full URL (path + query) so distinct
