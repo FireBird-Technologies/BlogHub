@@ -7,6 +7,8 @@ from urllib.parse import urlparse
 #   medium.com/@handle/post        -> medium.com/@handle
 #   medium.com/the-pub/post        -> medium.com/the-pub
 #   <sub>.medium.com/post          -> <sub>.medium.com   (subdomain is the publication)
+#   substack.com/@handle/note/x    -> substack.com/@handle (profile is the publication)
+#   substack.com/<anything else>   -> rejected (""), not a publication
 #   linkedin.com/<anything>        -> full URL kept as-is (posts are deep-linked)
 
 
@@ -22,6 +24,17 @@ def _platform_canonical(host: str, scheme: str, path: str, query: str = "") -> s
         if segments:
             return f"{scheme}://{host}/{segments[0]}"
         return f"{scheme}://{host}"
+
+    # Substack profiles (substack.com/@handle) are a writer's home on the shared
+    # domain; keep the handle so each profile is its own listing. Handles are
+    # case-insensitive, so lowercase them for a stable dedup key. Publications on
+    # <sub>.substack.com are already distinct by host and need no rule.
+    # Any other substack.com page (home, inbox, a /p/ post, the bare domain) is
+    # Substack itself, not a writer's publication, so reject it ("" = invalid).
+    if host == "substack.com":
+        if segments and segments[0].startswith("@") and len(segments[0]) > 1:
+            return f"{scheme}://{host}/{segments[0].lower()}"
+        return ""
 
     # LinkedIn posts are deep-linked; keep the full URL (path + query) so distinct
     # posts stay distinct. Strip only a trailing slash for a stable dedup key.
@@ -39,7 +52,7 @@ def normalize_publication_url(url: str) -> str:
 
     e.g. https://www.firebirdtech.com/blog/this-post -> https://firebirdtech.com
 
-    Platform-hosted publications (Medium, LinkedIn) keep the publication-identifying
+    Platform-hosted publications (Medium, Substack profiles, LinkedIn) keep the publication-identifying
     path prefix so distinct publications don't collapse to a shared bare host.
     """
     raw = (url or "").strip()
@@ -62,7 +75,7 @@ def normalize_publication_url(url: str) -> str:
 
         if host.startswith("www."):
             host = host[4:]
-        # linkedin.com may arrive as www.linkedin.com; re-check after www strip.
+        # linkedin.com / substack.com may arrive with www.; re-check after www strip.
         platform = _platform_canonical(host, scheme, parsed.path, parsed.query)
         if platform is not None:
             return platform

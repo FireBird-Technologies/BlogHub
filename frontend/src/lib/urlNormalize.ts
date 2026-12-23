@@ -1,13 +1,15 @@
 /**
  * Normalize any URL to canonical base site URL (scheme + host only).
  *
- * Platform-hosted publications (Medium, LinkedIn) keep the publication-identifying
+ * Platform-hosted publications (Medium, Substack profiles, LinkedIn) keep the publication-identifying
  * path prefix so distinct publications don't collapse to a shared bare host.
  * Keep these rules in sync with backend/app/helpers/url_normalize.py.
  *
  *   medium.com/@handle/post        -> medium.com/@handle
  *   medium.com/the-pub/post        -> medium.com/the-pub
  *   <sub>.medium.com/post          -> <sub>.medium.com   (subdomain is the publication)
+ *   substack.com/@handle/note/x    -> substack.com/@handle (profile is the publication)
+ *   substack.com/<anything else>   -> rejected (""), not a publication
  *   linkedin.com/<anything>        -> full URL kept as-is (posts are deep-linked)
  */
 function platformCanonical(
@@ -25,6 +27,19 @@ function platformCanonical(
 
   if (host === "medium.com") {
     return segments.length ? `${scheme}://${host}/${segments[0]}` : `${scheme}://${host}`;
+  }
+
+  // Substack profiles (substack.com/@handle) are a writer's home on the shared
+  // domain; keep the handle so each profile is its own listing. Handles are
+  // case-insensitive, so lowercase them for a stable dedup key. Publications on
+  // <sub>.substack.com are already distinct by host and need no rule.
+  // Any other substack.com page (home, inbox, a /p/ post, the bare domain) is
+  // Substack itself, not a writer's publication, so reject it ("" = invalid).
+  if (host === "substack.com") {
+    if (segments.length && segments[0].startsWith("@") && segments[0].length > 1) {
+      return `${scheme}://${host}/${segments[0].toLowerCase()}`;
+    }
+    return "";
   }
 
   // LinkedIn posts are deep-linked; keep the full URL (path + query) so distinct
@@ -53,7 +68,7 @@ export function normalizePublicationUrl(url: string): string {
     if (platform !== null) return platform;
 
     if (host.startsWith("www.")) host = host.slice(4);
-    // linkedin.com may arrive as www.linkedin.com; re-check after www strip.
+    // linkedin.com / substack.com may arrive with www.; re-check after www strip.
     platform = platformCanonical(host, scheme, parsed.pathname, query);
     if (platform !== null) return platform;
 

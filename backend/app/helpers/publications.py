@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import String, Text, bindparam, case, cast, select, update, func, delete, and_, or_
+from sqlalchemy import String, Text, bindparam, cast, select, update, func, delete, and_, or_
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -13,6 +13,7 @@ from fastapi import HTTPException, status
 from app.schemas.publication import PublicationOut, PaginatedPublications, SocialLinkOut, UpvoteResponse
 from app.schemas.user import UserOut
 from app.models.publication import CATEGORIES
+from app.helpers.search import SearchPlan, plan_from_text, resolve_search_plan, search_filter, search_relevance
 
 SHORT_ID_RE = re.compile(r"^[0-9a-f]{8}$")
 
@@ -229,77 +230,14 @@ async def _batch_meta(
 
 
 # ── search helpers ────────────────────────────────────────────────────────────
-
-_MAX_SEARCH_TERMS = 8
-
-
-def _escape_like(value: str) -> str:
-    """Escape LIKE wildcards so a user typing % or _ matches them literally."""
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-def _search_terms(search: str) -> list[str]:
-    """Split a query into words; '@mehdi' / '#ai' are treated as 'mehdi' / 'ai'."""
-    terms: list[str] = []
-    for raw in search.split():
-        term = raw.strip().lstrip("@#").strip()
-        if term and term.lower() not in (t.lower() for t in terms):
-            terms.append(term)
-    return terms[:_MAX_SEARCH_TERMS]
-
-
-def _author_matches(pattern: str):
-    from app.models.publication import Publication
-    from app.models.user import User
-
-    return Publication.user_id.in_(
-        select(User.id).where(or_(
-            User.name.ilike(pattern, escape="\\"),
-            User.tag.ilike(pattern, escape="\\"),
-        ))
-    )
-
-
-def _term_matches(term: str):
-    from app.models.publication import Publication
-
-    pattern = f"%{_escape_like(term)}%"
-    return or_(
-        Publication.title.ilike(pattern, escape="\\"),
-        Publication.description.ilike(pattern, escape="\\"),
-        Publication.category.ilike(pattern, escape="\\"),
-        Publication.url.ilike(pattern, escape="\\"),
-        cast(Publication.tags, Text).ilike(pattern, escape="\\"),
-        _author_matches(pattern),
-    )
-
-
-def _search_relevance(search: str):
-    """Higher = better match. Whole-phrase hits in the title count most, then tags,
-    author, and description; each individual word found in the title adds a little."""
-    from app.models.publication import Publication
-
-    phrase = " ".join(search.split())
-    phrase_pattern = f"%{_escape_like(phrase)}%"
-    prefix_pattern = f"{_escape_like(phrase)}%"
-    score = (
-        case((Publication.title.ilike(phrase_pattern, escape="\\"), 8), else_=0)
-        + case((Publication.title.ilike(prefix_pattern, escape="\\"), 4), else_=0)
-        + case((cast(Publication.tags, JSONB).contains([phrase.lower()]), 4), else_=0)
-        + case((_author_matches(phrase_pattern), 3), else_=0)
-        + case((Publication.description.ilike(phrase_pattern, escape="\\"), 2), else_=0)
-    )
-    for term in _search_terms(search):
-        term_pattern = f"%{_escape_like(term)}%"
-        score = score + case((Publication.title.ilike(term_pattern, escape="\\"), 1), else_=0)
-    return score
+# Query parsing, matching and relevance live in app/helpers/search.py.
 
 
 def _apply_publication_filters(
     stmt,
     *,
     category: str | None,
-    search: str | None,
+    search: "str | SearchPlan | None",
     tag: str | None,
     date_from: datetime | None,
     date_to: datetime | None,
@@ -317,11 +255,11 @@ def _apply_publication_filters(
             stmt = stmt.where(~Publication.category.in_(CATEGORIES))
         else:
             stmt = stmt.where(Publication.category == category)
-    if search:
-        # Every word must match somewhere (title, description, tags, category,
-        # site URL or author), so word order and partial phrases still find results.
-        for term in _search_terms(search):
-            stmt = stmt.where(_term_matches(term))
+    plan = search if isinstance(search, SearchPlan) else plan_from_text(search)
+    if plan:
+        # Each meaningful word must match somewhere (title, description, tags,
+        # category, site URL or author); a relaxed plan needs any one of them.
+        stmt = stmt.where(search_filter(plan))
     if tag:
         tag_val = tag.strip().lower()
         if tag_val:
@@ -369,6 +307,18 @@ async def build_publications_query(
 ) -> PaginatedPublications:
     from app.models.publication import Publication
     from app.models.comment import Comment
+
+    # Resolve the text query once: spelling fixes, and the "any word" fallback
+    # when no publication matches every word under the other filters.
+    async def _count_strict(plan: SearchPlan) -> int:
+        q = _apply_publication_filters(
+            select(Publication.id),
+            category=category, search=plan, tag=tag, date_from=date_from, date_to=date_to,
+            filter_by_user_id=filter_by_user_id, include_unlisted=include_unlisted,
+        )
+        return (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
+
+    search = await resolve_search_plan(db, search, _count_strict)
 
     if sort == "ranked":
         return await _ranked_query(
@@ -639,8 +589,8 @@ async def _ranked_global_query(
     # by offset, best matches come first. Cursor (keyset) paging can't follow a
     # relevance order, so it keeps the plain rank order.
     order = [score_expr.desc(), Publication.created_at.desc(), Publication.id.desc()]
-    if search and _search_terms(search) and not cursor:
-        order.insert(0, _search_relevance(search).desc())
+    if isinstance(search, SearchPlan) and search and not cursor:
+        order.insert(0, search_relevance(search).desc())
     stmt = stmt.order_by(*order).limit(limit + 1)
     if offset and not cursor:
         stmt = stmt.offset(offset)
