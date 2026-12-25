@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowBigUp, MessageCircle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { LANDING_PREVIEW_LIMIT, usePublicationsPreviewInfinite } from "../../hooks/usePublications";
@@ -23,7 +23,7 @@ import RowBadgeInline from "../badges/RowBadgeInline";
 import CropImage from "../ui/CropImage";
 
 
-/** Dashboard-style row; stats are display-only. Entire card is one click target for guests. */
+/** Dashboard-style row; stats are display-only. The whole card is one click target, and the title is a real link. */
 function LandingPreviewRow({
   publication,
   onActivate,
@@ -104,7 +104,10 @@ function LandingPreviewRow({
               )}
             </div>
             <h3 className="text-sm font-semibold text-gray-900 leading-snug truncate min-w-0">
-              {title}
+              {/* A real link so crawlers can follow it; the whole row stays clickable. */}
+              <Link to={publicationPath(publication)} onClick={(e) => e.stopPropagation()} className="hover:underline focus-visible:underline outline-none">
+                {title}
+              </Link>
             </h3>
             {description && (
               <p className="text-xs text-gray-500 leading-relaxed line-clamp-1">{firstSentence(description)}</p>
@@ -177,11 +180,8 @@ export default function LandingLatestPublications() {
   const todayK = todayKey();
   const yesterdayK = yesterdayKey();
 
+  // Listings are public: guests open them too (sign-in is only needed to upvote, comment or submit).
   const handleActivate = (publication: Publication) => {
-    if (!user) {
-      openLoginModal();
-      return;
-    }
     navigate(publicationPath(publication));
   };
 
@@ -194,7 +194,7 @@ export default function LandingLatestPublications() {
 
           <p className="text-base sm:text-lg text-gray-500 mt-3 mb-5 max-w-2xl">
             A live snapshot of what writers are sharing.
-            Sign in to open a story, comment, or add your own.
+            Open any story to read it, or sign in to comment and add your own.
           </p>
         </div>
 

@@ -3,14 +3,8 @@
 
 # A root 404.html turns off Cloudflare's SPA fallback, so unknown URLs return a real 404. The build overwrites
 # dist/404.html with the app shell (seo/prerender.ts) so refreshes on unprerendered routes still render the SPA.
-# The 200 rewrites below were not being applied live; the shell files and 404.html are the reliable path. Client-only and
-# DB-backed routes that may not be prerendered yet (new publications, new monthly roundups) still get the app shell.
-# Real files always win over these rewrites.
-/dashboard           /index.html  200
-/profile             /index.html  200
-/featured-faq        /index.html  200
-/admin/*             /index.html  200
-/publications/*      /index.html  200
-/category/*          /index.html  200
-/blogs/*/underrated  /index.html  200
-/blogs/*             /index.html  200
+#
+# No "/index.html 200" rewrites here. Pages strips /index.html to "/", so it either drops such a rule as an infinite
+# loop or turns it into a 308 to the homepage (that is how /dashboard, /profile and the /underrated roundups used to
+# end up on "/"). Client-only routes get real app-shell files from the build instead, and DB-backed routes
+# (/publications/*, /category/*, roundups under /blogs/*) that were not prerendered are rendered by functions/.

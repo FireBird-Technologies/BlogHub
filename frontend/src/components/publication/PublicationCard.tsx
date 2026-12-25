@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { MessageCircle, Pencil, Trash2 } from "lucide-react";
 import FeaturedSlotsMenu from "./FeaturedSlotsMenu";
 import type { QueryKey } from "@tanstack/react-query";
@@ -156,7 +156,14 @@ export default function PublicationCard({
           {badge && <RowBadgeInline badge={badge} isOwner={!!user && author?.id === user.id} />}
         </div>
         <h3 className="text-sm font-semibold text-gray-900 leading-snug line-clamp-2">
-          {title}
+          {/* A real link so crawlers can follow it; the whole card stays clickable. Unlisted ones have no page. */}
+          {publication.is_unlisted ? (
+            title
+          ) : (
+            <Link to={publicationPath(publication)} onClick={(e) => e.stopPropagation()} className="hover:underline focus-visible:underline outline-none">
+              {title}
+            </Link>
+          )}
           {publication.is_verified && (
             <VerifiedTick verifiedAt={publication.verified_at} size={14} className="ml-1 -mt-0.5" />
           )}
