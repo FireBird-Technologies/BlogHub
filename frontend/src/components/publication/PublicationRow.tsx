@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
 import type { QueryKey } from "@tanstack/react-query";
 import VerificationBadge from "../ui/VerificationBadge";
@@ -127,7 +127,10 @@ export default function PublicationRow({
             </div>
 
             <h3 className="text-sm font-bold text-gray-900 leading-snug truncate min-w-0">
-              {title}
+              {/* A real link so crawlers can follow it; the whole row stays clickable. */}
+              <Link to={detailPath} onClick={(e) => e.stopPropagation()} className="hover:underline focus-visible:underline outline-none">
+                {title}
+              </Link>
             </h3>
 
 

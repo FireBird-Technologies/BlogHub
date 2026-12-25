@@ -1,0 +1,5 @@
+# Bare app shell that functions/ fills per request. Never a search result on its own.
+/app-shell
+  X-Robots-Tag: noindex
+/app-shell.html
+  X-Robots-Tag: noindex

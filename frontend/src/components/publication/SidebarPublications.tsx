@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowBigUp, MessageCircle } from "lucide-react";
 import { CATEGORIES, formatCategoryDisplay } from "../../constants/categories";
@@ -20,7 +20,6 @@ interface SidebarPublicationsProps {
 
 export default function SidebarPublications({ currentId }: SidebarPublicationsProps) {
   const [category, setCategory] = useState("");
-  const navigate = useNavigate();
   const { user, openLoginModal } = useAuth();
 
   const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } =
@@ -73,11 +72,10 @@ export default function SidebarPublications({ currentId }: SidebarPublicationsPr
           {pubs.map((pub) => {
             const active = pub.id === currentId;
             return (
-              <button
+              <Link
                 key={pub.id}
-                type="button"
-                onClick={() => navigate(publicationPath(pub))}
-                className={`w-full text-left p-3 rounded-xl border transition-all
+                to={publicationPath(pub)}
+                className={`block w-full text-left p-3 rounded-xl border transition-all
                   ${active
                     ? "border-red-200 bg-red-50"
                     : "border-gray-100 bg-white hover:border-gray-200 hover:bg-gray-50"
@@ -120,7 +118,7 @@ export default function SidebarPublications({ currentId }: SidebarPublicationsPr
                     </span>
                   </div>
                 </div>
-              </button>
+              </Link>
             );
           })}
 
