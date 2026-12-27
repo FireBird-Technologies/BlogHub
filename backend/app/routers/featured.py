@@ -31,6 +31,7 @@ from app.helpers.featured_email import (
     suggested_send_at,
     update_draft,
 )
+from app.helpers.featured_intent import record_open
 from app.models.featured_slot import FeaturedSlot
 from app.models.publication import Publication
 from app.helpers.email import send_support_request
@@ -208,7 +209,7 @@ async def featured_checkout(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please confirm the featured placement terms before paying.",
         )
-    return await create_checkout(
+    result = await create_checkout(
         db,
         user=current_user,
         publication_id=payload.publication_id,
@@ -221,6 +222,25 @@ async def featured_checkout(
         email_scheduled_at=payload.email_scheduled_at,
         email_timezone=payload.email_timezone.strip(),
     )
+    # Best-effort: tracking must never fail a checkout that already has a Stripe URL.
+    try:
+        await record_open(db, current_user.id, checkout=True)
+    except Exception:  # noqa: BLE001
+        await db.rollback()
+    return result
+
+
+@router.post("/featured/intent", status_code=status.HTTP_204_NO_CONTENT)
+async def featured_intent(
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """The signed-in user opened "Feature your publication".
+
+    If they haven't paid for a booking 4 hours later they get one email on what
+    featuring gets them, and their email goes into the admin's daily list.
+    """
+    await record_open(db, current_user.id)
 
 
 @router.post("/featured/{publication_id}/click", status_code=status.HTTP_204_NO_CONTENT)

@@ -11,6 +11,7 @@ from app.models.publication_invite import PublicationInvite
 from app.models.update_email import UpdateEmail
 from app.models.update_email_send import UpdateEmailSend
 from app.models.badge import Badge
+from app.models.featured_intent import FeaturedIntent
 
 __all__ = [
     "User",
@@ -27,4 +28,5 @@ __all__ = [
     "UpdateEmail",
     "UpdateEmailSend",
     "Badge",
+    "FeaturedIntent",
 ]

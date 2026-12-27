@@ -640,6 +640,157 @@ async def send_feature_expiring_notification(
         logger.warning("Resend feature-expiring email error: %s", exc)
 
 
+async def _post_resend(payload: dict, label: str) -> bool:
+    """POST one email to Resend. Returns True on success; never raises."""
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                RESEND_ENDPOINT,
+                headers={"Authorization": f"Bearer {settings.RESEND_API_KEY}"},
+                json=payload,
+            )
+        if resp.status_code >= 400:
+            logger.warning("Resend %s email failed (%s): %s", label, resp.status_code, resp.text)
+            return False
+        return True
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Resend %s email error: %s", label, exc)
+        return False
+
+
+async def send_feature_benefits_email(
+    *,
+    to_email: str | None,
+    author_name: str | None,
+    unsubscribe_token: str,
+) -> bool:
+    """The follow-up to someone who opened "Feature your publication" and didn't book.
+
+    Says what a featured run gets them, with the same estimates the site shows (marked
+    as estimates), and links back to the booking. No backlink or SEO-link claims.
+    Returns True if Resend accepted it.
+    """
+    if not settings.RESEND_API_KEY or not to_email:
+        return False
+
+    greeting = f"Hi {html.escape(author_name)}," if author_name and author_name.strip() else "Hi,"
+    book_url = html.escape(f"{settings.FRONTEND_URL}/dashboard")
+    faq_url = html.escape(f"{settings.FRONTEND_URL}/featured-faq")
+    previous_url = html.escape(f"{settings.FRONTEND_URL}/featured/previous")
+    unsubscribe_url = html.escape(
+        f"{settings.BACKEND_URL}/api/users/unsubscribe-digest?token={unsubscribe_token}"
+    )
+    li = 'style="margin:0 0 8px;"'
+
+    body = f"""
+    <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:560px;margin:0 auto;">
+      <p style="color:#374151;font-size:14px;line-height:1.6;margin:0 0 8px;">{greeting}</p>
+      <p style="color:#374151;font-size:14px;line-height:1.6;margin:0 0 16px;">
+        You were looking at featuring your publication on BlogHub earlier. In case it helps
+        you decide, here is what a featured run gets you:
+      </p>
+      <ul style="color:#374151;font-size:14px;line-height:1.6;margin:0 0 16px;padding-left:20px;">
+        <li {li}><strong>The top spot</strong> on the BlogHub home page and dashboard, where
+          around 15,000 visitors land each month.</li>
+        <li {li}><strong>An announcement email to every BlogHub user</strong> (about 3,000
+          sends), written by you, with your own button and link.</li>
+        <li {li}><strong>A Featured Publication badge</strong> you can embed on your site and
+          share.</li>
+        <li {li}><strong>A permanent place on
+          <a href="{previous_url}" style="color:#dc2626;">Previous Featured</a></strong>, so
+          readers can still find you after the run ends.</li>
+        <li {li}><strong>Your numbers</strong>: we track the readers who saw your card and the
+          clicks it sent you, and send you the results.</li>
+      </ul>
+      <p style="color:#374151;font-size:14px;line-height:1.6;margin:0 0 16px;">
+        Based on past features, a run has brought around 300 clicks, 20 new customers or 50 new
+        subscribers. These are estimates from earlier runs, not a guarantee for yours.
+        <a href="{previous_url}" style="color:#dc2626;">See who has been featured before</a>.
+      </p>
+      <div style="margin-top:24px;text-align:center;">
+        <a href="{book_url}"
+           style="display:inline-block;background:#dc2626;color:#ffffff;font-size:14px;
+                  font-weight:600;text-decoration:none;padding:12px 28px;border-radius:8px;">
+          Pick your dates
+        </a>
+        <p style="color:#6b7280;font-size:12px;margin-top:12px;">
+          Questions first? Read the <a href="{faq_url}" style="color:#6b7280;">featured FAQ</a>
+          or just reply to this email.
+        </p>
+      </div>
+      <p style="color:#9ca3af;font-size:11px;margin-top:32px;text-align:center;">
+        <a href="{unsubscribe_url}" style="color:#9ca3af;text-decoration:underline;">Unsubscribe</a>
+      </p>
+    </div>
+    """
+
+    return await _post_resend(
+        {
+            "from": settings.FEATURE_FROM_EMAIL,
+            "to": [to_email],
+            "reply_to": settings.UPDATE_EMAIL_REPLY_TO,
+            "subject": "What featuring your publication on BlogHub gets you",
+            "html": body,
+        },
+        "feature-benefits",
+    )
+
+
+async def send_abandoned_feature_digest(entries: list[dict]) -> bool:
+    """Tell the admin who opened "Feature your publication" and didn't complete it.
+
+    `entries`: dicts with name, email, opened_at, checkout_started, nudge_sent.
+    Returns True if Resend accepted it.
+    """
+    if not settings.RESEND_API_KEY:
+        logger.warning("Abandoned-feature digest skipped: RESEND_API_KEY not configured.")
+        return False
+
+    cell = 'style="padding:6px 10px;border-bottom:1px solid #e5e7eb;text-align:left;"'
+    rows_html = "".join(
+        f"<tr>"
+        f"<td {cell}>{html.escape(e.get('name') or '-')}</td>"
+        f"<td {cell}><a href=\"mailto:{html.escape(e.get('email') or '')}\" style=\"color:#111827;\">"
+        f"{html.escape(e.get('email') or '-')}</a></td>"
+        f"<td {cell}>{html.escape(e['opened_at'].strftime('%Y-%m-%d %H:%M UTC'))}</td>"
+        f"<td {cell}>{'Stripe checkout' if e.get('checkout_started') else 'Opened the modal'}</td>"
+        f"<td {cell}>{'Yes' if e.get('nudge_sent') else 'No (unsubscribed or deleted)'}</td>"
+        f"</tr>"
+        for e in entries
+    )
+    plain_list = ", ".join(html.escape(e["email"]) for e in entries if e.get("email"))
+
+    body = f"""
+    <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:720px;margin:0 auto;">
+      <h2 style="color:#111827;font-size:18px;margin:0 0 4px;">
+        {len(entries)} {'person' if len(entries) == 1 else 'people'} didn&#39;t finish featuring
+      </h2>
+      <p style="color:#6b7280;font-size:13px;margin:0 0 16px;">
+        They opened "Feature your publication" and had not paid 4 hours later. Each was sent
+        the benefits email unless noted.
+      </p>
+      <table style="font-size:13px;border-collapse:collapse;width:100%;">
+        <tr>
+          <th {cell}>Name</th><th {cell}>Email</th><th {cell}>Opened</th>
+          <th {cell}>Got as far as</th><th {cell}>Benefits email sent</th>
+        </tr>
+        {rows_html}
+      </table>
+      <p style="color:#6b7280;font-size:12px;margin-top:16px;">All emails: {plain_list}</p>
+    </div>
+    """
+
+    return await _post_resend(
+        {
+            "from": settings.FEATURE_FROM_EMAIL,
+            "to": [settings.FEATURE_NOTIFY_EMAIL],
+            "subject": f"BlogHub: {len(entries)} didn't complete featuring",
+            "html": body,
+        },
+        "abandoned-feature-digest",
+    )
+
+
 ICON_SHARE_KEYS = {"x", "linkedin"}
 
 
