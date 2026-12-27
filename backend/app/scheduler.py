@@ -17,6 +17,7 @@ from app.database import AsyncSessionLocal
 from app.helpers.badges import award_all as award_badges
 from app.helpers.featured import reconcile_slots
 from app.helpers.featured_email import send_due_emails
+from app.helpers.featured_intent import send_admin_digest, send_follow_ups
 from app.helpers.featured_reminder import send_expiry_reminders
 from app.helpers.resubmit_reminder import send_resubmit_reminders
 from app.helpers.update_email import run_due_update_emails
@@ -96,6 +97,21 @@ async def _reconcile_once() -> None:
                 )
         except Exception:  # noqa: BLE001
             logger.exception("Publication resubmit reminder send failed")
+
+        # People who opened "Feature your publication" 4h+ ago and never paid: one
+        # benefits email each, then the admin's daily list of them.
+        try:
+            follow = await send_follow_ups(db)
+            digest = await send_admin_digest(db)
+            if follow["follow_ups_sent"] or digest["listed"]:
+                logger.info(
+                    "Featured follow-ups: %s benefits email(s) sent, %s listed for admin",
+                    follow["follow_ups_sent"],
+                    digest["listed"],
+                )
+        except Exception:  # noqa: BLE001
+            await db.rollback()
+            logger.exception("Featured follow-up send failed")
 
         # After reconcile, so a run that went live this tick gets its badge right away.
         # Day badges land in the first tick after UTC midnight; month badges in the

@@ -89,6 +89,11 @@ interface CheckoutVars {
 }
 
 /** Holds the dates and hands back a Stripe Checkout URL; the caller redirects to it. */
+/** Record that the signed-in user opened the booking modal. Never throws. */
+export function recordFeatureIntent(): void {
+  api.post("/api/featured/intent").catch(() => {});
+}
+
 export function useCreateFeatureCheckout() {
   return useMutation<FeatureCheckout, Error, CheckoutVars>({
     mutationFn: (vars) =>

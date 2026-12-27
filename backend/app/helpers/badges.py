@@ -6,7 +6,8 @@ Three award jobs, all idempotent and run by the hourly scheduler tick:
   has arrived gets a "Featured Publication" badge.
 - ``award_daily_badges`` — once a UTC day has ended, the top publication *submitted*
   that day (upvotes + comments, newest first on ties) is "Top Blog of the Day".
-- ``award_monthly_badges`` — from the 1st, the top 3 publications in each category by
+- ``award_monthly_badges`` — from the 1st, the top 3 publications in each built-in
+  category (custom, user-made categories get no badges) by
   *overall* standing (upvotes + comments made before the month ended, whenever the
   publication was submitted) get monthly badges ("Top in Tech for Sep 2026"). A
   publication that stays on top wins again every month.
@@ -292,7 +293,10 @@ async def award_monthly_badges(db: AsyncSession, month_start: date | None = None
     done_categories = {c for (c,) in existing.all()}
 
     active = await db.execute(
-        select(Publication.category).where(Publication.is_unlisted.is_(False)).distinct()
+        # Built-in categories only: user-made (custom) categories never earn badges.
+        select(Publication.category)
+        .where(Publication.is_unlisted.is_(False), Publication.category.in_(CATEGORIES))
+        .distinct()
     )
     created: list[uuid.UUID] = []
     for (category,) in active.all():

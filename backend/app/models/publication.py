@@ -29,6 +29,11 @@ CATEGORIES = [
     "Chemistry",
     "Self Improvement",
     "News",
+    "Marketing",
+    "Travel",
+    "Religion",
+    "Food & Cooking",
+    "Literature",
 ]
 
 

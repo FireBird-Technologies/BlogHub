@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.comment import Comment
-from app.models.publication import Publication
+from app.models.publication import CATEGORIES, Publication
 from app.models.roundup import FeaturedRoundup
 
 MONTHLY_LIMIT = 5
@@ -63,8 +63,13 @@ async def already_featured_ids(db: AsyncSession) -> set[uuid.UUID]:
 
 
 async def _distinct_categories(db: AsyncSession) -> list[str]:
+    """Built-in categories that have publications. User-made (custom) categories
+    never get a roundup blog."""
     result = await db.execute(
-        select(Publication.category).distinct().order_by(Publication.category)
+        select(Publication.category)
+        .where(Publication.category.in_(CATEGORIES))
+        .distinct()
+        .order_by(Publication.category)
     )
     return [row[0] for row in result.all()]
 

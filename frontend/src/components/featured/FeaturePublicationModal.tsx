@@ -18,6 +18,7 @@ import {
   useCreateFeatureCheckout,
   useCreatePublicationFromLink,
   useFeatureAvailability,
+  recordFeatureIntent,
 } from "../../hooks/useFeatured";
 import AnnouncementStep, {
   draftFromSuggestion,
@@ -120,6 +121,12 @@ export default function FeaturePublicationModal({
   const checkout = useCreateFeatureCheckout();
   const createFromLink = useCreatePublicationFromLink();
   const scrape = useScrape();
+
+  // Tell the backend the modal was opened, so a visitor who doesn't book within 4 hours
+  // gets a follow-up email. Fire-and-forget: tracking must never block the booking.
+  useEffect(() => {
+    if (isOpen && user) recordFeatureIntent();
+  }, [isOpen, user]);
 
   // Reset to a clean slate each time the modal is opened.
   useEffect(() => {

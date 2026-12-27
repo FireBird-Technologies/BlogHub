@@ -20,6 +20,11 @@ export const CATEGORIES = [
   "Chemistry",
   "Self Improvement",
   "News",
+  "Marketing",
+  "Travel",
+  "Religion",
+  "Food & Cooking",
+  "Literature",
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number];
@@ -73,6 +78,11 @@ export const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   Chemistry: "Molecular science, materials, and chemical innovation — the blogs breaking down matter itself.",
   "Self Improvement": "Productivity, habits, mindset, and personal growth — the blogs helping readers become their best selves.",
   News: "Current events, journalism, and media analysis — the blogs keeping readers informed and thinking critically.",
+  Marketing: "Growth, SEO, content strategy, branding, and advertising: the blogs teaching how products find their audience.",
+  Travel: "Destinations, trip planning, slow travel, and life on the road: the blogs that make the world feel within reach.",
+  Religion: "Faith, theology, spirituality, and religious history: the blogs exploring belief and the traditions behind it.",
+  "Food & Cooking": "Recipes, home cooking, restaurants, and food culture: the blogs that make readers hungry to try something new.",
+  Literature: "Books, fiction, poetry, criticism, and the craft of writing: the blogs for readers and writers alike.",
 };
 
 export const CATEGORY_COLORS: Record<string, string> = {
@@ -97,4 +107,9 @@ export const CATEGORY_COLORS: Record<string, string> = {
   Chemistry: "bg-purple-50 text-purple-700 border-purple-200",
   "Self Improvement": "bg-rose-50 text-rose-700 border-rose-200",
   News: "bg-gray-50 text-gray-700 border-gray-200",
+  Marketing: "bg-rose-100 text-rose-800 border-rose-300",
+  Travel: "bg-sky-100 text-sky-800 border-sky-300",
+  Religion: "bg-indigo-100 text-indigo-800 border-indigo-300",
+  "Food & Cooking": "bg-orange-100 text-orange-800 border-orange-300",
+  Literature: "bg-emerald-100 text-emerald-800 border-emerald-300",
 };
