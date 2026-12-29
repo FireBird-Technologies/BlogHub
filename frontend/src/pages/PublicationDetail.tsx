@@ -23,7 +23,7 @@ import { resolveSocialIcon } from "../lib/socialIcons";
 import { useLinkEmbeds } from "../hooks/useLinkEmbeds";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { parseShortIdFromParam, publicationPath } from "../lib/publicationUrl";
-import { blog2videoUrl, notestackUrl } from "../lib/blog2video";
+import { blog2videoUrl, magicreaderUrl } from "../lib/blog2video";
 import ExploreButton from "../components/ui/ExploreButton";
 import { outboundUrl, trackFeaturedClick } from "../lib/featuredUtm";
 import { useActiveFeature } from "../hooks/useFeatured";
@@ -486,8 +486,8 @@ export default function PublicationDetail() {
         <ExternalLink size={10} className="text-gray-400" />
       </a>
       <ExploreButton
-        href={notestackUrl("detail_page")}
-        label="Explore more"
+        href={magicreaderUrl("detail_page")}
+        label="Magic"
         className="h-7 px-2.5 text-xs shadow-sm flex-shrink-0"
       />
     </>

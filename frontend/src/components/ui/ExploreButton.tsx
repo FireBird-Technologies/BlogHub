@@ -17,10 +17,10 @@ interface ExploreButtonProps {
 }
 
 /**
- * Dark night-sky pill with twinkling stars that links out to notestack.ai.
+ * Dark night-sky pill with twinkling stars that links out to magicreader.io.
  * Mirrors blog2video's ExploreButton so the sibling navbars match.
  */
-export default function ExploreButton({ href, label = "Explore", className = "" }: ExploreButtonProps) {
+export default function ExploreButton({ href, label = "Magic", className = "" }: ExploreButtonProps) {
   return (
     <a
       href={href}

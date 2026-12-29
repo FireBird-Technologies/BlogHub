@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import ReactDOM from "react-dom";
 import { useAuth } from "../../context/AuthContext";
-import { notestackUrl } from "../../lib/blog2video";
+import { magicreaderUrl } from "../../lib/blog2video";
 
 /**
- * Global "what's new" modal announcing Notestack, shown once per real sign-in
+ * Global "what's new" modal announcing Magicreader, shown once per real sign-in
  * (never on a reload, which restores the session without signing in). Mirrors
  * blog2video's MarketingDesignerPopup; BlogHub has no plans, so every user sees it.
  *
@@ -15,18 +15,18 @@ import { notestackUrl } from "../../lib/blog2video";
  * To announce a new update, edit the UPDATE const below.
  */
 const UPDATE = {
-  titleLines: ["Meet Notestack,", "research your own archive"],
-  intro: "Turn your blog, newsletter, site or PDFs into a research notebook you can question, with every answer cited to what you wrote.",
+  titleLines: ["Meet Magicreader,", "every page painted"],
+  intro: "Upload a PDF, DOCX or text file and read it as an illustrated book: every page painted, read aloud by a narrator, with its own music theme.",
   points: [
-    "Research notebooks built from your own writing",
-    "Slide decks generated from your posts",
-    "Mind maps of the topics you keep returning to",
-    "Two-host podcasts you can publish",
-    "Launch kits for every platform",
+    "A painting for every page, in one consistent style",
+    "Narrators with character, or your own cloned voice",
+    "Words that light up as they are read aloud",
+    "A music theme composed for each book",
+    "Download as EPUB, PDF or an MP4 film",
   ],
-  cta: "Explore →",
-  href: notestackUrl("whats_new_popup"),
-  ariaLabel: "What's new: Notestack",
+  cta: "Magic →",
+  href: magicreaderUrl("whats_new_popup"),
+  ariaLabel: "What's new: Magicreader",
 } as const;
 
 /** Star positions (percent of the modal), size in px, and twinkle delay in ms. */
