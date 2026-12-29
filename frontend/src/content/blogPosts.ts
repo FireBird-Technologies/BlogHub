@@ -1130,6 +1130,14 @@ export const blogPosts: BlogPost[] = [
         ],
       },
       {
+        heading: "Turn your long posts into an audiobook",
+        paragraphs: [
+          "Your longest pieces, a series or a collected ebook of your best posts, can also become an audiobook for readers who would rather listen on a commute. Magicreader turns a document into a narrated book with an illustration on every page, so a written archive becomes something people can hear and see.",
+        ],
+        ctaPath: "https://magicreader.io/blog/how-to-make-an-audiobook",
+        ctaLabel: "Make an audiobook from your writing with Magicreader",
+      },
+      {
         heading: "Find the posts worth repurposing first",
         paragraphs: [
           "Repurposing works best on the posts that still matter. Notestack reads your whole archive, answers questions from it with citations to the exact lines, and turns any post into an audio overview, short videos and a ready to post Launch Kit.",
