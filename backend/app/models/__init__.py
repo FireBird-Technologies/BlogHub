@@ -12,6 +12,7 @@ from app.models.update_email import UpdateEmail
 from app.models.update_email_send import UpdateEmailSend
 from app.models.badge import Badge
 from app.models.featured_intent import FeaturedIntent
+from app.models.email_verification import EmailVerificationCode
 
 __all__ = [
     "User",
@@ -29,4 +30,5 @@ __all__ = [
     "UpdateEmailSend",
     "Badge",
     "FeaturedIntent",
+    "EmailVerificationCode",
 ]

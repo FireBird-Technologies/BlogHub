@@ -16,7 +16,7 @@ interface CommentsModalProps {
 }
 
 export default function CommentsModal({ isOpen, onClose, publication }: CommentsModalProps) {
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const [text, setText] = useState("");
   const commentInputRef = useRef<HTMLInputElement>(null);
   const [emphasizeCommentInput, setEmphasizeCommentInput] = useState(false);
@@ -183,6 +183,18 @@ export default function CommentsModal({ isOpen, onClose, publication }: Comments
         <div className="flex flex-col gap-3 items-stretch border-t border-gray-100 pt-4">
           <p className="text-sm text-gray-500 text-center">Sign in to leave a comment.</p>
           <GoogleSignInButton />
+          <button
+            type="button"
+            onClick={() => {
+              // The sign-in modal holds the email form; close this one so the two
+              // don't stack.
+              onClose();
+              openLoginModal();
+            }}
+            className="text-sm text-gray-500 hover:text-gray-800 underline underline-offset-2 self-center"
+          >
+            or sign in with email
+          </button>
         </div>
       )}
     </Modal>

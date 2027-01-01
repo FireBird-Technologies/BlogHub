@@ -21,10 +21,11 @@ interface AuthTokenResponse {
 /** Which account-state screen to show instead of a signed-in session. */
 export type AccountStatus = "inactive" | "blocked";
 
-/** The Google credential that was rejected, kept so reactivation can re-present it. */
+/** The credential that was rejected, kept so reactivation can re-present it. */
 type PendingCredential =
   | { kind: "id_token"; value: string }
-  | { kind: "access_token"; value: string };
+  | { kind: "access_token"; value: string }
+  | { kind: "password"; email: string; password: string };
 
 interface AuthContextValue {
   user: User | null;
@@ -35,6 +36,12 @@ interface AuthContextValue {
    *  must NOT navigate as though the user were signed in. */
   loginWithGoogle: (idToken: string) => Promise<boolean>;
   loginWithGoogleAccessToken: (accessToken: string) => Promise<boolean>;
+  /** Email + password sign-in. Same contract as loginWithGoogle. */
+  loginWithPassword: (email: string, password: string) => Promise<boolean>;
+  /** Finish an email signup with the emailed 6-digit code. */
+  verifySignupCode: (email: string, code: string) => Promise<boolean>;
+  /** Set a new password with a reset code, then sign in with it. */
+  completePasswordReset: (email: string, code: string, newPassword: string) => Promise<boolean>;
   logout: () => void;
   setUser: (u: User | null) => void;
   refreshUser: () => Promise<void>;
@@ -103,81 +110,95 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const loginWithGoogle = useCallback(async (idToken: string) => {
-    setSigningIn(true);
-    let issuedToken: string | null = null;
-    try {
-      const res = await api.post<AuthTokenResponse>(
-        "/auth/google/id-token",
-        { id_token: idToken },
-        { skipAuthRedirect: true }
-      );
-      issuedToken = res.data.token;
-      setToken(issuedToken);
-      const me = await api.get<User>("/api/me", { skipAuthRedirect: true });
-      setUser(me.data);
-      setJustLoggedIn(true);
-      return true;
-    } catch (err) {
-      if (issuedToken && isUnauthorized(err) && getToken() === issuedToken) {
-        removeToken();
+  /**
+   * Shared tail of every sign-in: POST for our JWT, load /api/me, and route a
+   * blocked or self-deleted account to its modal instead of reporting an error.
+   * `credential` is held for the deleted case so reactivation can re-present it.
+   */
+  const runSignIn = useCallback(
+    async (path: string, body: object, credential: PendingCredential | null) => {
+      setSigningIn(true);
+      let issuedToken: string | null = null;
+      try {
+        const res = await api.post<AuthTokenResponse>(path, body, { skipAuthRedirect: true });
+        issuedToken = res.data.token;
+        setToken(issuedToken);
+        const me = await api.get<User>("/api/me", { skipAuthRedirect: true });
+        setUser(me.data);
+        setJustLoggedIn(true);
+        return true;
+      } catch (err) {
+        if (issuedToken && isUnauthorized(err) && getToken() === issuedToken) {
+          removeToken();
+        }
+        // Neither a blocked nor a self-deleted account is an error to report under the
+        // sign-in button — both get their own modal.
+        const status = accountStatusFromError(err);
+        if (status) {
+          setPendingCredential(credential);
+          setAccountStatus(status);
+          setLoginModalOpen(false);
+          return false;
+        }
+        throw err;
+      } finally {
+        setSigningIn(false);
       }
-      // Neither a blocked nor a self-deleted account is an error to report under the
-      // sign-in button — both get their own modal. The credential is kept so the
-      // deactivated case can reuse it for reactivation.
-      const status = accountStatusFromError(err);
-      if (status) {
-        setPendingCredential({ kind: "id_token", value: idToken });
-        setAccountStatus(status);
-        setLoginModalOpen(false);
-        return false;
-      }
-      throw err;
-    } finally {
-      setSigningIn(false);
-    }
-  }, []);
+    },
+    []
+  );
 
-  const loginWithGoogleAccessToken = useCallback(async (accessToken: string) => {
-    setSigningIn(true);
-    let issuedToken: string | null = null;
-    try {
-      const res = await api.post<AuthTokenResponse>(
+  const loginWithGoogle = useCallback(
+    (idToken: string) =>
+      runSignIn("/auth/google/id-token", { id_token: idToken }, { kind: "id_token", value: idToken }),
+    [runSignIn]
+  );
+
+  const loginWithGoogleAccessToken = useCallback(
+    (accessToken: string) =>
+      runSignIn(
         "/auth/google/token",
         { access_token: accessToken },
-        { skipAuthRedirect: true }
-      );
-      issuedToken = res.data.token;
-      setToken(issuedToken);
-      const me = await api.get<User>("/api/me", { skipAuthRedirect: true });
-      setUser(me.data);
-      setJustLoggedIn(true);
-      return true;
-    } catch (err) {
-      if (issuedToken && isUnauthorized(err) && getToken() === issuedToken) {
-        removeToken();
-      }
-      const status = accountStatusFromError(err);
-      if (status) {
-        setPendingCredential({ kind: "access_token", value: accessToken });
-        setAccountStatus(status);
-        setLoginModalOpen(false);
-        return false;
-      }
-      throw err;
-    } finally {
-      setSigningIn(false);
-    }
-  }, []);
+        { kind: "access_token", value: accessToken }
+      ),
+    [runSignIn]
+  );
+
+  const loginWithPassword = useCallback(
+    (email: string, password: string) =>
+      runSignIn("/auth/email/login", { email, password }, { kind: "password", email, password }),
+    [runSignIn]
+  );
+
+  // A brand-new account can't be deleted or blocked, so there is nothing to hold.
+  const verifySignupCode = useCallback(
+    (email: string, code: string) =>
+      runSignIn("/auth/email/register/verify", { email, code }, null),
+    [runSignIn]
+  );
+
+  // The password is changed even when the account turns out to be deleted, so the
+  // new one is what reactivation re-presents.
+  const completePasswordReset = useCallback(
+    (email: string, code: string, newPassword: string) =>
+      runSignIn(
+        "/auth/password/forgot/complete",
+        { email, code, new_password: newPassword },
+        { kind: "password", email, password: newPassword }
+      ),
+    [runSignIn]
+  );
 
   const reactivateAccount = useCallback(async () => {
     if (!pendingCredential) return;
     setReactivating(true);
     try {
       const body =
-        pendingCredential.kind === "id_token"
-          ? { id_token: pendingCredential.value }
-          : { access_token: pendingCredential.value };
+        pendingCredential.kind === "password"
+          ? { email: pendingCredential.email, password: pendingCredential.password }
+          : pendingCredential.kind === "id_token"
+            ? { id_token: pendingCredential.value }
+            : { access_token: pendingCredential.value };
       const res = await api.post<AuthTokenResponse>("/auth/reactivate", body, {
         skipAuthRedirect: true,
       });
@@ -261,7 +282,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, signingIn, loginWithGoogle, loginWithGoogleAccessToken, logout, setUser, refreshUser, loginModalOpen, openLoginModal, closeLoginModal, accountStatus, canReactivate: pendingCredential !== null, reactivating, reactivateAccount, dismissAccountStatus, justLoggedIn, consumeJustLoggedIn }}>
+    <AuthContext.Provider value={{ user, loading, signingIn, loginWithGoogle, loginWithGoogleAccessToken, loginWithPassword, verifySignupCode, completePasswordReset, logout, setUser, refreshUser, loginModalOpen, openLoginModal, closeLoginModal, accountStatus, canReactivate: pendingCredential !== null, reactivating, reactivateAccount, dismissAccountStatus, justLoggedIn, consumeJustLoggedIn }}>
       {children}
     </AuthContext.Provider>
   );

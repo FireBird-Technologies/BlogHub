@@ -31,7 +31,7 @@ def mailable_user_conditions():
     users never receive mail.
 
     Blocking is deliberately NOT considered here. It governs site access (a blocked
-    user cannot sign in — see `_assert_account_usable` in app/helpers/auth.py), not
+    user cannot sign in — see `assert_account_usable` in app/helpers/auth.py), not
     deliverability, so a blocked user still gets mail unless they unsubscribed.
 
     Deliberately shared: the resumable campaign senders compare their send query

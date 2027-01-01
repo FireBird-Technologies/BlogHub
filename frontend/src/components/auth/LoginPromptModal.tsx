@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import GoogleSignInButton from "../ui/GoogleSignInButton";
+import EmailAuthForm from "./EmailAuthForm";
 import { POST_LOGIN_PATH_KEY } from "../../lib/featuredCheckout";
 
 export default function LoginPromptModal() {
@@ -31,7 +32,7 @@ export default function LoginPromptModal() {
       onClick={closeLoginModal}
     >
       <div
-        className="relative bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm mx-4 flex flex-col items-center gap-5"
+        className="relative bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm mx-4 flex flex-col items-center gap-5 max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -45,11 +46,19 @@ export default function LoginPromptModal() {
         <div className="text-center">
           <h2 className="text-xl font-bold text-gray-900 mb-1">Sign in</h2>
           <p className="text-sm text-gray-500">
-            Create a free account with Google to read full publications, join the discussion, and share links with the community.
+            Create a free account to read full publications, join the discussion, and share links with the community.
           </p>
         </div>
 
         <GoogleSignInButton onSignedIn={handleSignedIn} />
+
+        <div className="flex w-full items-center gap-3">
+          <span className="h-px flex-1 bg-gray-200" />
+          <span className="text-xs uppercase tracking-wide text-gray-400">or</span>
+          <span className="h-px flex-1 bg-gray-200" />
+        </div>
+
+        <EmailAuthForm onSignedIn={handleSignedIn} />
       </div>
     </div>
   );

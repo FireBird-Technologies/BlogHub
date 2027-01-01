@@ -4,6 +4,7 @@ import { ArrowBigUp, Link2, Loader2, MessageCircle, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import GoogleSignInCustomButton from "../ui/GoogleSignInCustomButton";
 import Avatar from "../ui/Avatar";
+import { useAuth } from "../../context/AuthContext";
 
 const TYPED_URL = "https://medium.com/design/typography-tips";
 
@@ -193,6 +194,7 @@ function DemoPanel() {
 
 export default function HeroSection() {
   const navigate = useNavigate();
+  const { openLoginModal } = useAuth();
 
  return (
   <div className="max-w-6xl mx-auto w-full grid grid-cols-1 gap-8 lg:gap-12 items-center pb-5 sm:pb-7">
@@ -236,6 +238,13 @@ export default function HeroSection() {
         className="flex flex-col items-center gap-3 mt-8"
       >
         <GoogleSignInCustomButton onSignedIn={() => navigate("/dashboard")} />
+        <button
+          type="button"
+          onClick={openLoginModal}
+          className="text-sm text-gray-500 hover:text-gray-800 underline underline-offset-2"
+        >
+          or sign up with email
+        </button>
         <p className="text-xs text-gray-400">
           Join thousands of writers — Get Started Now.
         </p>

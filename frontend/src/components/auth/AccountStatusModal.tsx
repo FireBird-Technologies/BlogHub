@@ -99,7 +99,7 @@ export default function AccountStatusModal() {
           </Button>
         ) : (
           // Reached via a mid-session 403 rather than a sign-in, so we have no
-          // Google credential to reactivate with — they need to sign in again.
+          // credential to reactivate with — they need to sign in again.
           <Button onClick={close}>Reactivate account</Button>
         )}
       </div>

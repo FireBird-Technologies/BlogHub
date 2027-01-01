@@ -1653,3 +1653,52 @@ async def send_notestack_promo(
             logger.warning("Resend Notestack promo email failed (%s): %s", resp.status_code, resp.text)
     except Exception as exc:  # noqa: BLE001
         logger.warning("Resend Notestack promo email error: %s", exc)
+
+
+async def send_auth_code_email(*, to_email: str, code: str, purpose: str) -> bool:
+    """Email a 6-digit sign-in code. Returns True if Resend accepted it.
+
+    ``purpose`` is "signup" or "password_reset". Sent from the no-reply address, since
+    nothing useful can come of a reply. The code is also in the subject so it shows in
+    the notification preview and can be typed without opening the email.
+    """
+    if not settings.RESEND_API_KEY:
+        # Local development without a Resend key: print the code so the flow can still
+        # be tested. Never in production, where a missing key must fail the request.
+        if "localhost" in settings.FRONTEND_URL or "127.0.0.1" in settings.FRONTEND_URL:
+            logger.warning("RESEND_API_KEY not set; %s code for %s is %s", purpose, to_email, code)
+            return True
+        logger.warning("Auth code email skipped: RESEND_API_KEY not configured.")
+        return False
+
+    if purpose == "password_reset":
+        subject = f"{code} is your BlogHub password reset code"
+        intro = "Use this code to reset your BlogHub password."
+        outro = "If you didn&#39;t ask to reset your password, you can ignore this email. Your password won&#39;t change."
+    else:
+        subject = f"{code} is your BlogHub verification code"
+        intro = "Use this code to finish creating your BlogHub account."
+        outro = "If you didn&#39;t try to sign up for BlogHub, you can ignore this email."
+
+    safe_code = html.escape(code)
+    body = f"""
+    <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;">
+      <p style="color:#374151;font-size:14px;line-height:1.6;margin:0 0 16px;">{intro}</p>
+      <p style="font-size:32px;font-weight:700;letter-spacing:8px;color:#111827;margin:0 0 16px;
+                font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{safe_code}</p>
+      <p style="color:#6b7280;font-size:13px;line-height:1.6;margin:0 0 8px;">
+        The code expires in 10 minutes.
+      </p>
+      <p style="color:#6b7280;font-size:13px;line-height:1.6;margin:0;">{outro}</p>
+    </div>
+    """
+
+    return await _post_resend(
+        {
+            "from": settings.NO_REPLY_FROM_EMAIL,
+            "to": [to_email],
+            "subject": subject,
+            "html": body,
+        },
+        f"auth code ({purpose})",
+    )

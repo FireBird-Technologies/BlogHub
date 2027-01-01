@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import jwt
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.settings import settings
@@ -80,7 +80,7 @@ async def get_google_user_from_id_token(id_token: str) -> dict:
     }
 
 
-def _assert_account_usable(user) -> None:
+def assert_account_usable(user) -> None:
     """Block sign-in for accounts that are blocked or self-deleted.
 
     Raises 403 (not 401) with a machine-readable `code` so the frontend can show
@@ -106,24 +106,74 @@ def _assert_account_usable(user) -> None:
         )
 
 
+PROVIDER_LABELS = {"google": "Google", "email": "email and password"}
+
+
+def wrong_provider_error(user) -> HTTPException:
+    """409 naming the provider that owns this address.
+
+    One account per email address, bound to the provider that created it. A second
+    provider presenting the same address is refused rather than linked, and the
+    sign-in form uses ``provider`` to point the user at the way in that works. This
+    confirms the address is registered, on purpose: the alternative is a user who
+    can't sign in and is never told why.
+    """
+    provider = user.auth_provider or "google"
+    if provider == "email":
+        message = "This email is registered with a password. Sign in with your email and password instead."
+    else:
+        message = "This email is registered with Google. Use Continue with Google instead."
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={
+            "code": "wrong_auth_provider",
+            "provider": provider,
+            "provider_label": PROVIDER_LABELS.get(provider, provider),
+            "message": message,
+        },
+    )
+
+
+def normalize_email(email: str) -> str:
+    return (email or "").strip().lower()
+
+
+async def find_user_by_email(db: AsyncSession, email: str):
+    """Case-insensitive: rows created from Google profiles may be mixed-case."""
+    from app.models.user import User
+
+    result = await db.execute(select(User).where(func.lower(User.email) == normalize_email(email)))
+    return result.scalar_one_or_none()
+
+
 async def upsert_user(db: AsyncSession, google_info: dict):
     from app.models.user import User
 
     result = await db.execute(select(User).where(User.google_id == google_info["id"]))
     user = result.scalar_one_or_none()
 
+    if user is None:
+        existing = await find_user_by_email(db, google_info["email"])
+        if existing is not None:
+            if (existing.auth_provider or "google") != "google":
+                # The address is an email + password account: never link or duplicate it.
+                raise wrong_provider_error(existing)
+            # Same address under a new Google subject id: a re-issue, not a new person.
+            existing.google_id = google_info["id"]
+            user = existing
+
     if user:
         # Never silently revive a deleted account — reactivation is an explicit,
         # separate step the user has to confirm.
-        _assert_account_usable(user)
+        assert_account_usable(user)
         # Existing user: keep name/avatar as the user may have edited them.
-        pass
     else:
         from app.helpers.users import generate_unique_tag
 
         name = google_info.get("name", "")
         user = User(
             google_id=google_info["id"],
+            auth_provider="google",
             email=google_info["email"],
             name=name,
             tag=await generate_unique_tag(db, name),
@@ -136,8 +186,27 @@ async def upsert_user(db: AsyncSession, google_info: dict):
     return user
 
 
+def _reset_for_reactivation(user, *, name: str | None, avatar_url: str | None) -> None:
+    """Turn a self-deleted account back on, as a fresh profile."""
+    user.is_active = True
+    user.deactivated_at = None
+    user.subscribed_only = True
+    user.name = name or user.name
+    user.avatar_url = avatar_url
+    user.avatar_position = None
+    user.avatar_scale = None
+    user.website = None
+
+
+def _blocked_error() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail={"code": "account_blocked", "message": "Your account has been blocked."},
+    )
+
+
 async def reactivate_user(db: AsyncSession, google_info: dict):
-    """Turn a self-deleted account back on, as a fresh profile.
+    """Reactivate a self-deleted Google account.
 
     Verified against Google rather than a bearer token, because a deactivated user
     has no valid session at this point.
@@ -154,30 +223,29 @@ async def reactivate_user(db: AsyncSession, google_info: dict):
         )
     if user.is_blocked:
         # Blocked always wins: a blocked user must not reactivate their way back in.
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "code": "account_blocked",
-                "message": "Your account has been blocked.",
-            },
-        )
+        raise _blocked_error()
 
     if user.is_active:
         # Already active (e.g. a double-submitted reactivation) — just hand back a session.
         return user
 
-    user.is_active = True
-    user.deactivated_at = None
-    user.subscribed_only = True
     # Start over from the Google profile: the account was emptied on delete.
-    user.name = google_info.get("name") or user.name
-    user.avatar_url = google_info.get("picture")
-    user.avatar_position = None
-    user.avatar_scale = None
-    user.website = None
-
+    _reset_for_reactivation(
+        user, name=google_info.get("name"), avatar_url=google_info.get("picture")
+    )
     await db.commit()
     await db.refresh(user)
+    return user
+
+
+async def reactivate_password_user(db: AsyncSession, user):
+    """Reactivate a self-deleted email account whose password the caller has verified."""
+    if user.is_blocked:
+        raise _blocked_error()
+    if not user.is_active:
+        _reset_for_reactivation(user, name=None, avatar_url=None)
+        await db.commit()
+        await db.refresh(user)
     return user
 
 
