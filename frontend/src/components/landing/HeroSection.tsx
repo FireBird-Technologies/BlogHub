@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowBigUp, Link2, Loader2, MessageCircle, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import GoogleSignInCustomButton from "../ui/GoogleSignInCustomButton";
 import Avatar from "../ui/Avatar";
 import { useAuth } from "../../context/AuthContext";
 
@@ -194,7 +193,7 @@ function DemoPanel() {
 
 export default function HeroSection() {
   const navigate = useNavigate();
-  const { openLoginModal } = useAuth();
+  const { user, openLoginModal } = useAuth();
 
  return (
   <div className="max-w-6xl mx-auto w-full grid grid-cols-1 gap-8 lg:gap-12 items-center pb-5 sm:pb-7">
@@ -237,13 +236,15 @@ export default function HeroSection() {
         transition={{ duration: 0.55, delay: 0.24 }}
         className="flex flex-col items-center gap-3 mt-8"
       >
-        <GoogleSignInCustomButton onSignedIn={() => navigate("/dashboard")} />
+        {/* Opens the same sign-in modal as every other entry point (Google or email),
+            which lands on the dashboard once signed in. */}
         <button
           type="button"
-          onClick={openLoginModal}
-          className="text-sm text-gray-500 hover:text-gray-800 underline underline-offset-2"
+          onClick={() => (user ? navigate("/dashboard") : openLoginModal())}
+          className="flex items-center justify-center gap-2 rounded-full btn-gloss bg-red-600 px-6 py-3
+            text-sm font-semibold text-white transition-colors hover:bg-red-700"
         >
-          or sign up with email
+          Add your publication — free
         </button>
         <p className="text-xs text-gray-400">
           Join thousands of writers — Get Started Now.

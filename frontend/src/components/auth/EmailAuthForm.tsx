@@ -280,6 +280,30 @@ export default function EmailAuthForm({ onSignedIn, initialMode = "signup" }: Em
 
       {stage.name === "credentials" && (
         <>
+          {/* Both choices up front, so someone with an account doesn't have to hunt
+              for a link under the sign-up form. */}
+          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
+            {(["signin", "signup"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={stage.mode === m}
+                disabled={busy}
+                onClick={() => {
+                  if (stage.mode === m) return;
+                  setNotice(null);
+                  setConfirm("");
+                  go({ name: "credentials", mode: m });
+                }}
+                className={`rounded-md py-1.5 text-sm font-medium transition-colors ${
+                  stage.mode === m ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-800"
+                }`}
+              >
+                {m === "signin" ? "Sign in" : "Sign up"}
+              </button>
+            ))}
+          </div>
           <Field label="Email">
             <input
               type="email"
