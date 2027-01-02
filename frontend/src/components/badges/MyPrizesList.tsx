@@ -6,6 +6,7 @@ import Spinner from "../ui/Spinner";
 import { formatCategoryDisplay } from "../../constants/categories";
 import BadgeEmblem from "./BadgeEmblem";
 import BadgeActions from "./BadgeActions";
+import GraffitiWall from "./GraffitiWall";
 
 /** Profile "Prizes" tab: every award on the user's publications, one row each, with
  *  the Download ▾ / Share ▾ actions. */
@@ -36,6 +37,11 @@ export default function MyPrizesList({
     );
   }
   return (
+    <div className="flex flex-col gap-3">
+    {/* A spray-painted wall to celebrate the wins. */}
+    <div className="gloss rounded-2xl overflow-hidden">
+      <GraffitiWall variant="banner" className="block w-full h-24 sm:h-28" />
+    </div>
     <ul className="flex flex-col gap-2 list-none p-0 m-0">
       {badges.map((b) => (
         <li key={b.id} className="gloss rounded-xl px-3 py-2.5 sm:px-4 flex items-center gap-3 sm:gap-4 min-w-0">
@@ -68,5 +74,6 @@ export default function MyPrizesList({
         </li>
       ))}
     </ul>
+    </div>
   );
 }

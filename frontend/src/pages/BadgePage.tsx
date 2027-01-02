@@ -4,6 +4,7 @@ import Navbar from "../components/layout/Navbar";
 import Spinner from "../components/ui/Spinner";
 import BadgeEmblem from "../components/badges/BadgeEmblem";
 import BadgeActions from "../components/badges/BadgeActions";
+import GraffitiWall from "../components/badges/GraffitiWall";
 import NotFound from "./NotFound";
 import { useBadge } from "../hooks/useBadges";
 import { useAuth } from "../context/AuthContext";
@@ -72,6 +73,8 @@ export default function BadgePage() {
 
         <div className="gloss rounded-2xl p-5 sm:p-8 flex flex-col gap-6">
           <div className="flex flex-col items-center text-center gap-3 pt-2">
+            {/* The owner gets a spray-painted "CONGRATS!" wall; the medal sits on its lower edge. */}
+            {isOwner && <GraffitiWall className="block w-full -mb-[18%] sm:-mb-[20%]" />}
             <BadgeEmblem type={badge.type} rank={badge.rank} size={128} />
             <span
               className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full ${TYPE_PILL[badge.type]}`}

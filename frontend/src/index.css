@@ -212,6 +212,32 @@
   .vg-swirl, .vg-twinkle { animation: none; }
 }
 
+/* ─── Award graffiti (GraffitiWall.tsx): sprayed on when it mounts ── */
+@keyframes gw-spray {
+  from { opacity: 0; transform: scale(0.3); }
+  70%  { opacity: 1; transform: scale(1.08); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes gw-tag {
+  from { opacity: 0; transform: scale(1.6) rotate(6deg); }
+  60%  { opacity: 1; transform: scale(0.94) rotate(-1deg); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes gw-drip {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+@keyframes gw-line { to { stroke-dashoffset: 0; } }
+.graffiti-wall .gw-spray { transform-box: view-box; opacity: 0; animation: gw-spray 420ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.graffiti-wall .gw-tag   { transform-box: view-box; opacity: 0; animation: gw-tag 520ms 420ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.graffiti-wall .gw-drip  { transform-box: view-box; transform: scaleY(0); animation: gw-drip 900ms 950ms ease-in forwards; }
+.graffiti-wall .gw-line  { stroke-dasharray: 160; stroke-dashoffset: 160; animation: gw-line 600ms 800ms ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .graffiti-wall .gw-spray, .graffiti-wall .gw-tag, .graffiti-wall .gw-drip, .graffiti-wall .gw-line {
+    animation: none; opacity: 1; transform: none; stroke-dashoffset: 0;
+  }
+}
+
 /* ─── Dropdown menus: quick fade + scale in ─────────────────── */
 @keyframes menu-pop {
   from { opacity: 0; transform: translateY(-4px) scale(0.98); }
