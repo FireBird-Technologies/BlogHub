@@ -821,7 +821,7 @@ async def send_badge_awarded_notification(
 ) -> bool:
     """Tell the owner their publication earned a badge.
 
-    Short by design: one sentence, the badge, a one-line publication card, then three
+    Short and congratulatory: a "Congratulations!" heading, two sentences, the badge, a one-line publication card, then three
     compact rows — To download (badge / landscape / square), Share (network icons) and
     Embed (iframe / HTML / Markdown). Email can't copy to the clipboard, so each embed
     link opens a tiny copy-only page (`/api/badges/{id}/copy`) that copies the code. The badge
@@ -838,26 +838,27 @@ async def send_badge_awarded_notification(
 
     if badge.type == "day":
         when = f"{ps.strftime('%b')} {ps.day}, {ps.year}"
-        subject = f"🏅 {pub_title} is BlogHub's “{_unicode_bold('Top Blog of the Day')}”"
+        subject = f"Congratulations! {pub_title} is BlogHub's “{_unicode_bold('Top Blog of the Day')}”"
         lead = (
-            f"<strong>{t}</strong> has been awarded BlogHub&#39;s <strong>Top Blog of the Day</strong> "
-            f"badge ({html.escape(when)})."
+            f"<strong>{t}</strong> just won BlogHub&#39;s <strong>Top Blog of the Day</strong> "
+            f"badge ({html.escape(when)}). Readers loved it more than anything else on BlogHub that day."
         )
     elif badge.type == "month":
         from app.helpers.badge_render import award_label
 
         # Same wording as the badge itself: "Top in Tech for Sep 2026" (1st, 2nd and 3rd).
         award = award_label(badge, badge.category or publication.category)
-        subject = f"🏅 {pub_title} is “{_unicode_bold(award)}” on BlogHub"
+        subject = f"Congratulations! {pub_title} is “{_unicode_bold(award)}” on BlogHub"
         lead = (
-            f"<strong>{t}</strong> has been awarded BlogHub&#39;s <strong>{html.escape(award)}</strong> badge."
+            f"<strong>{t}</strong> just won BlogHub&#39;s <strong>{html.escape(award)}</strong> badge. "
+            f"That puts it among the very best in its category this month."
         )
     else:
         run = f"{ps.strftime('%b')} {ps.day} – {pe.strftime('%b')} {pe.day}, {pe.year}"
-        subject = f"🏅 {pub_title} is now a “{_unicode_bold('Featured Publication')}” on BlogHub"
+        subject = f"Congratulations! {pub_title} is now a “{_unicode_bold('Featured Publication')}” on BlogHub"
         lead = (
-            f"<strong>{t}</strong> has been awarded BlogHub&#39;s <strong>Featured Publication</strong> "
-            f"badge ({html.escape(run)})."
+            f"<strong>{t}</strong> just earned BlogHub&#39;s <strong>Featured Publication</strong> "
+            f"badge ({html.escape(run)}). It&#39;s now in the spotlight for every reader on BlogHub."
         )
 
     page = badge_info.page_url
@@ -960,12 +961,17 @@ async def send_badge_awarded_notification(
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Badge email: medal render failed: %s", exc)
-        medal_html = "🏅 "
+        medal_html = ""
 
     body = f"""
     <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:520px;margin:0 auto;color:#374151;">
       <p style="font-size:14px;line-height:1.6;margin:0 0 6px;">{greeting}</p>
-      <p style="font-size:15px;line-height:1.6;margin:0 0 22px;">{medal_html}{lead}</p>
+      <p style="font-size:24px;line-height:1.3;font-weight:800;color:#111827;margin:0 0 10px;">
+        {medal_html}Congratulations!</p>
+      <p style="font-size:15px;line-height:1.6;margin:0 0 8px;">{lead}</p>
+      <p style="font-size:15px;line-height:1.6;margin:0 0 22px;">
+        This is a real win, and you earned it. Show it off: download your badge, share it
+        with your readers or put it on your site.</p>
 
       <div style="text-align:center;margin:0 0 22px;">
         <a href="{html.escape(page)}"><img src="{png}" alt="{alt}" width="{w}" height="{h}"
